@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>家仓 · 多家庭进销存管理</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1a1a2e;
+  --ink2: #16213e;
+  --paper: #f5f0e8;
+  --paper2: #ede8dc;
+  --accent: #c8813a;
+  --accent2: #e8a85a;
+  --success: #4a8c5c;
+  --danger: #c0392b;
+  --warn: #e67e22;
+  --muted: #8a7f6e;
+  --border: #d4c8b0;
+  --card: #faf7f2;
+  --shadow: 0 2px 16px rgba(26,26,46,0.10);
+  --shadow-lg: 0 8px 40px rgba(26,26,46,0.16);
+  --radius: 14px;
+  --sidebar-w: 240px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: 'Noto Sans SC', sans-serif; background: var(--paper); color: var(--ink); }
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; border: none; outline: none; font-family: inherit; }
+input, select, textarea { font-family: inherit; outline: none; }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ─── AUTH SCREEN ─── */
+#auth-screen {
+  min-height: 100vh;
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+#auth-screen::before {
+  content: '';
+  position: absolute;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,129,58,0.18) 0%, transparent 70%);
+  top: -100px; right: -100px;
+}
+#auth-screen::after {
+  content: '';
+  position: absolute;
+  width: 400px; height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,129,58,0.10) 0%, transparent 70%);
+  bottom: -80px; left: -80px;
+}
+.auth-box {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 48px 40px;
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  z-index: 1;
+  animation: fadeUp .5s ease;
+}
+@keyframes fadeUp { from { opacity:0; transform:translateY(24px);} to { opacity:1; transform:none;} }
+.auth-logo {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.auth-logo .logo-icon {
+  width: 64px; height: 64px;
+  background: var(--ink);
+  border-radius: 16px;
+  margin: 0 auto 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px;
+}
+.auth-logo h1 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 26px;
+  color: var(--ink);
+  letter-spacing: 2px;
+}
+.auth-logo p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.auth-tabs {
+  display: flex;
+  background: var(--paper2);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 28px;
+}
+.auth-tab {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: all .2s;
+  background: transparent;
+}
+.auth-tab.active { background: var(--card); color: var(--ink); box-shadow: 0 1px 6px rgba(0,0,0,.1); }
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  transition: border-color .2s;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+.btn-primary {
+  width: 100%;
+  padding: 13px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  transition: all .2s;
+  margin-top: 4px;
+}
+.btn-primary:hover { background: var(--ink2); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(26,26,46,.2); }
+.auth-error { color: var(--danger); font-size: 13px; margin-top: 8px; text-align: center; }
+.admin-hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+/* ─── APP LAYOUT ─── */
+#app { display: none; height: 100vh; overflow: hidden; }
+.app-layout {
+  display: flex;
+  height: 100%;
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: transform .3s;
+}
+.sidebar-logo {
+  padding: 24px 20px 16px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.sidebar-logo .logo-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sidebar-logo .logo-icon-sm {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.sidebar-logo h2 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+.sidebar-logo p { font-size: 11px; color: rgba(255,255,255,.4); margin-top: 2px; }
+.sidebar-family {
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.sidebar-family label { font-size: 11px; color: rgba(255,255,255,.4); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; display: block; }
+.family-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,.07);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: background .2s;
+}
+.family-badge:hover { background: rgba(255,255,255,.12); }
+.family-avatar {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  background: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+.family-name { font-size: 13px; font-weight: 500; flex: 1; }
+.nav-section { padding: 12px 12px 0; }
+.nav-label { font-size: 10px; color: rgba(255,255,255,.3); text-transform: uppercase; letter-spacing: 1.5px; padding: 0 8px; margin-bottom: 6px; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  color: rgba(255,255,255,.6);
+  cursor: pointer;
+  transition: all .15s;
+  margin-bottom: 2px;
+}
+.nav-item:hover { background: rgba(255,255,255,.08); color: rgba(255,255,255,.9); }
+.nav-item.active { background: var(--accent); color: #fff; }
+.nav-item .ni { font-size: 17px; width: 20px; text-align: center; }
+.nav-item .badge {
+  margin-left: auto;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 14px 12px;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+.user-info {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background .2s;
+}
+.user-info:hover { background: rgba(255,255,255,.08); }
+.user-avatar {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; color: #fff;
+}
+.user-name { font-size: 13px; font-weight: 500; }
+.user-role { font-size: 11px; color: rgba(255,255,255,.4); }
+
+/* ─── MAIN CONTENT ─── */
+.main-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--paper);
+}
+.topbar {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.topbar-title { font-family: 'Noto Serif SC', serif; font-size: 18px; font-weight: 600; flex: 1; }
+.topbar-actions { display: flex; gap: 10px; align-items: center; }
+.btn-icon {
+  width: 38px; height: 38px;
+  border-radius: 9px;
+  background: var(--paper2);
+  border: 1.5px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: all .15s;
+}
+.btn-icon:hover { background: var(--border); }
+.btn-accent {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  border: none;
+}
+.btn-accent:hover { background: var(--accent2); transform: translateY(-1px); }
+.btn-sm {
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s;
+  border: 1.5px solid var(--border);
+  background: var(--paper);
+  color: var(--ink);
+}
+.btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+.btn-sm.danger { border-color: var(--danger); color: var(--danger); }
+.btn-sm.danger:hover { background: var(--danger); color: #fff; }
+.btn-sm.success { border-color: var(--success); color: var(--success); }
+.btn-sm.success:hover { background: var(--success); color: #fff; }
+.hamburger {
+  display: none;
+  width: 38px; height: 38px;
+  border-radius: 9px;
+  background: var(--paper2);
+  border: 1.5px solid var(--border);
+  align-items: center; justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+}
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+/* ─── PAGE SECTIONS ─── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ─── STATS GRID ─── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: box-shadow .2s;
+}
+.stat-card:hover { box-shadow: var(--shadow); }
+.stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.stat-value { font-family: 'Noto Serif SC', serif; font-size: 28px; font-weight: 700; color: var(--ink); }
+.stat-sub { font-size: 12px; color: var(--muted); }
+.stat-icon { font-size: 24px; margin-bottom: 4px; }
+
+/* ─── SECTION HEADERS ─── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.section-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ─── ITEM GRID ─── */
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+.item-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: all .2s;
+  cursor: pointer;
+  position: relative;
+}
+.item-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); border-color: var(--accent); }
+.item-thumb {
+  height: 130px;
+  background: var(--paper2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px;
+  overflow: hidden;
+  position: relative;
+}
+.item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.item-thumb .no-img { font-size: 48px; }
+.item-status-dot {
+  position: absolute;
+  top: 10px; right: 10px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+.item-info { padding: 12px; }
+.item-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: var(--paper2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.tag.accent { background: rgba(200,129,58,.12); color: var(--accent); border-color: rgba(200,129,58,.3); }
+.tag.danger { background: rgba(192,57,43,.10); color: var(--danger); border-color: rgba(192,57,43,.2); }
+.tag.success { background: rgba(74,140,92,.10); color: var(--success); border-color: rgba(74,140,92,.2); }
+.tag.warn { background: rgba(230,126,34,.10); color: var(--warn); border-color: rgba(230,126,34,.2); }
+.item-qty {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.qty-num { font-family: 'Noto Serif SC', serif; font-size: 18px; font-weight: 700; }
+.qty-unit { font-size: 12px; color: var(--muted); }
+
+/* ─── TABLE ─── */
+.data-table-wrap { overflow-x: auto; }
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.data-table th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  border-bottom: 2px solid var(--border);
+  background: var(--card);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  vertical-align: middle;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--paper2); }
+.data-table .td-thumb { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: var(--paper2); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.data-table .td-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ─── FILTERS ─── */
+.filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  align-items: center;
+}
+.filter-search {
+  flex: 1;
+  min-width: 160px;
+  display: flex;
+  align-items: center;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  padding: 0 12px;
+  gap: 8px;
+  height: 38px;
+}
+.filter-search input {
+  flex: 1; border: none; background: transparent;
+  font-size: 13.5px; color: var(--ink);
+}
+.filter-search span { color: var(--muted); font-size: 15px; }
+.filter-select {
+  height: 38px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--card);
+  cursor: pointer;
+}
+.filter-select:focus { border-color: var(--accent); }
+
+/* ─── MODAL ─── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 16px;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 28px;
+  width: 540px;
+  max-width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: fadeUp .3s ease;
+}
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.modal-title { font-family: 'Noto Serif SC', serif; font-size: 18px; font-weight: 600; }
+.modal-close { font-size: 22px; color: var(--muted); cursor: pointer; background: none; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+.modal-close:hover { background: var(--paper2); color: var(--ink); }
+.modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 480px) { .modal-grid { grid-template-columns: 1fr; } }
+
+/* ─── PHOTO UPLOAD ─── */
+.photo-upload {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  background: var(--paper);
+  position: relative;
+  overflow: hidden;
+}
+.photo-upload:hover { border-color: var(--accent); background: rgba(200,129,58,.04); }
+.photo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.photo-upload .pu-icon { font-size: 36px; margin-bottom: 8px; }
+.photo-upload .pu-text { font-size: 14px; color: var(--muted); }
+.photo-upload .pu-hint { font-size: 12px; color: rgba(138,127,110,.6); margin-top: 4px; }
+.photo-preview {
+  width: 100%;
+  max-height: 180px;
+  border-radius: 10px;
+  object-fit: cover;
+  margin-top: 10px;
+  display: none;
+}
+.photo-preview.show { display: block; }
+
+/* ─── RECORD LIST ─── */
+.record-list { display: flex; flex-direction: column; gap: 10px; }
+.record-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.record-icon {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.record-icon.in { background: rgba(74,140,92,.12); }
+.record-icon.out { background: rgba(192,57,43,.10); }
+.record-icon.adjust { background: rgba(200,129,58,.10); }
+.record-body { flex: 1; }
+.record-name { font-weight: 600; font-size: 14px; }
+.record-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.record-qty { font-family: 'Noto Serif SC', serif; font-size: 17px; font-weight: 700; }
+.record-qty.in { color: var(--success); }
+.record-qty.out { color: var(--danger); }
+.record-qty.adjust { color: var(--accent); }
+
+/* ─── LOCATION TREE ─── */
+.location-tree { display: flex; flex-direction: column; gap: 8px; }
+.loc-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.loc-icon { font-size: 22px; }
+.loc-name { font-weight: 600; font-size: 14px; }
+.loc-count { font-size: 12px; color: var(--muted); }
+.loc-actions { margin-left: auto; display: flex; gap: 6px; }
+
+/* ─── ADMIN ─── */
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.family-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: box-shadow .2s;
+}
+.family-card:hover { box-shadow: var(--shadow); }
+.family-card-header { display: flex; align-items: center; gap: 12px; }
+.family-card-avatar {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background: var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+.family-card-name { font-size: 16px; font-weight: 700; }
+.family-card-sub { font-size: 12px; color: var(--muted); }
+.family-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.fam-stat { text-align: center; padding: 8px; background: var(--paper2); border-radius: 8px; }
+.fam-stat-v { font-family: 'Noto Serif SC', serif; font-size: 18px; font-weight: 700; }
+.fam-stat-l { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ─── ALERT ─── */
+.alert {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.alert.warn { background: rgba(230,126,34,.10); border: 1px solid rgba(230,126,34,.25); color: #c0740a; }
+.alert.danger { background: rgba(192,57,43,.10); border: 1px solid rgba(192,57,43,.25); color: var(--danger); }
+.alert.success { background: rgba(74,140,92,.10); border: 1px solid rgba(74,140,92,.25); color: var(--success); }
+
+/* ─── EMPTY STATE ─── */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+.empty-state .es-icon { font-size: 56px; margin-bottom: 16px; }
+.empty-state h3 { font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+.empty-state p { font-size: 14px; }
+
+/* ─── TOAST ─── */
+#toast-container {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  box-shadow: var(--shadow-lg);
+  animation: toastIn .3s ease;
+  max-width: 300px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toast.success { border-left: 3px solid var(--success); }
+.toast.warn { border-left: 3px solid var(--warn); }
+.toast.danger { border-left: 3px solid var(--danger); }
+@keyframes toastIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
+
+/* ─── MOBILE OVERLAY ─── */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.4);
+  z-index: 89;
+  backdrop-filter: blur(2px);
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    z-index: 90;
+    transform: translateX(-100%);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-overlay.open { display: block; }
+  .hamburger { display: flex; }
+  .content-area { padding: 16px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .item-grid { grid-template-columns: repeat(2, 1fr); }
+  #toast-container { bottom: 16px; right: 16px; left: 16px; }
+  .toast { max-width: 100%; }
+  .topbar { padding: 0 14px; }
+  .admin-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .item-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ─── DETAIL PANEL ─── */
+.detail-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.4);
+  display: none;
+  z-index: 150;
+  justify-content: flex-end;
+  backdrop-filter: blur(2px);
+}
+.detail-overlay.open { display: flex; }
+.detail-panel {
+  width: 400px;
+  max-width: 100vw;
+  height: 100%;
+  background: var(--card);
+  overflow-y: auto;
+  box-shadow: -8px 0 40px rgba(0,0,0,.2);
+  animation: slideLeft .3s ease;
+}
+@keyframes slideLeft { from { transform: translateX(100%); } to { transform: none; } }
+.detail-thumb {
+  height: 200px;
+  background: var(--paper2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 80px;
+  overflow: hidden;
+  position: relative;
+}
+.detail-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.detail-body { padding: 22px; }
+.detail-name { font-family: 'Noto Serif SC', serif; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.detail-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.detail-props { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.detail-prop { background: var(--paper2); border-radius: 10px; padding: 12px; }
+.detail-prop-l { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.detail-prop-v { font-size: 15px; font-weight: 600; }
+.detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ─── QTY CONTROL ─── */
+.qty-control { display: flex; align-items: center; gap: 10px; }
+.qty-btn {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  background: var(--paper2);
+  border: 1.5px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+  transition: all .15s;
+}
+.qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+.qty-input {
+  width: 64px;
+  height: 36px;
+  text-align: center;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* ─── CHART PLACEHOLDER ─── */
+.mini-chart {
+  height: 60px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding-top: 8px;
+}
+.mini-bar {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+  opacity: 0.6;
+  transition: height .3s;
+}
+.mini-bar:hover { opacity: 1; }
+
+/* scrollable x on mobile for tables */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="logo-icon">🏠</div>
+      <h1>家 仓</h1>
+      <p>多家庭进销存管理系统</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">登录</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">注册家庭</button>
+    </div>
+    <!-- Login -->
+    <div id="login-form">
+      <div class="form-group">
+        <label>用户名</label>
+        <input type="text" id="login-username" placeholder="输入用户名" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="login-password" placeholder="输入密码" autocomplete="current-password">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">登 录</button>
+      <div class="auth-error" id="login-error"></div>
+      <div class="admin-hint">管理员账号：admin / admin123<br>或注册新家庭账号体验</div>
+    </div>
+    <!-- Register -->
+    <div id="register-form" style="display:none">
+      <div class="form-group">
+        <label>家庭名称</label>
+        <input type="text" id="reg-family" placeholder="例如：张家、李氏家庭">
+      </div>
+      <div class="modal-grid">
+        <div class="form-group">
+          <label>用户名</label>
+          <input type="text" id="reg-username" placeholder="设置用户名">
+        </div>
+        <div class="form-group">
+          <label>昵称</label>
+          <input type="text" id="reg-nickname" placeholder="设置昵称">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="reg-password" placeholder="至少6位密码">
+      </div>
+      <button class="btn-primary" onclick="doRegister()">创建家庭账号</button>
+      <div class="auth-error" id="reg-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-wrap">
+          <div class="logo-icon-sm">🏠</div>
+          <div>
+            <h2>家 仓</h2>
+            <p>多家庭进销存</p>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-family" id="sidebar-family-section">
+        <label>当前家庭</label>
+        <div class="family-badge">
+          <div class="family-avatar" id="sb-family-avatar">张</div>
+          <div class="family-name" id="sb-family-name">张家</div>
+          <span style="color:rgba(255,255,255,.4);font-size:14px;">›</span>
+        </div>
+      </div>
+      <nav class="nav-section">
+        <div class="nav-label">管理</div>
+        <div class="nav-item active" data-page="dashboard" onclick="goPage('dashboard')">
+          <span class="ni">📊</span> 总览
+        </div>
+        <div class="nav-item" data-page="items" onclick="goPage('items')">
+          <span class="ni">📦</span> 物品管理
+        </div>
+        <div class="nav-item" data-page="records" onclick="goPage('records')">
+          <span class="ni">📋</span> 进出记录
+        </div>
+        <div class="nav-item" data-page="locations" onclick="goPage('locations')">
+          <span class="ni">📍</span> 位置管理
+        </div>
+        <div class="nav-item" data-page="alerts" onclick="goPage('alerts')" id="nav-alerts">
+          <span class="ni">🔔</span> 库存预警 <span class="badge" id="alert-badge" style="display:none">0</span>
+        </div>
+        <div class="nav-label" style="margin-top:12px">家庭</div>
+        <div class="nav-item" data-page="members" onclick="goPage('members')">
+          <span class="ni">👥</span> 成员管理
+        </div>
+        <div class="nav-item" data-page="stats" onclick="goPage('stats')">
+          <span class="ni">📈</span> 统计报表
+        </div>
+        <div class="nav-item admin-only" data-page="admin" onclick="goPage('admin')" style="display:none">
+          <span class="ni">⚙️</span> 系统管理
+        </div>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-info" onclick="doLogout()">
+          <div class="user-avatar" id="sb-user-avatar">U</div>
+          <div>
+            <div class="user-name" id="sb-user-name">用户</div>
+            <div class="user-role" id="sb-user-role">成员</div>
+          </div>
+          <span style="margin-left:auto;color:rgba(255,255,255,.3);font-size:13px;">退出</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrap">
+      <div class="topbar">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title" id="topbar-title">总览</div>
+        <div class="topbar-actions" id="topbar-actions">
+          <button class="btn-icon" onclick="refreshPage()" title="刷新">↻</button>
+        </div>
+      </div>
+      <div class="content-area">
+
+        <!-- DASHBOARD -->
+        <div class="page active" id="page-dashboard">
+          <div class="stats-grid" id="dash-stats"></div>
+          <div id="dash-alerts-wrap"></div>
+          <div class="section-header">
+            <div class="section-title">最近动态</div>
+            <button class="btn-sm" onclick="goPage('records')">查看全部</button>
+          </div>
+          <div id="dash-recent"></div>
+          <div class="section-header" style="margin-top:22px">
+            <div class="section-title">快速访问物品</div>
+            <button class="btn-sm" onclick="goPage('items')">全部物品</button>
+          </div>
+          <div class="item-grid" id="dash-items"></div>
+        </div>
+
+        <!-- ITEMS -->
+        <div class="page" id="page-items">
+          <div class="filters">
+            <div class="filter-search">
+              <span>🔍</span>
+              <input type="text" placeholder="搜索物品名称..." id="item-search" oninput="renderItems()">
+            </div>
+            <select class="filter-select" id="item-cat-filter" onchange="renderItems()">
+              <option value="">所有分类</option>
+            </select>
+            <select class="filter-select" id="item-loc-filter" onchange="renderItems()">
+              <option value="">所有位置</option>
+            </select>
+            <select class="filter-select" id="item-sort" onchange="renderItems()">
+              <option value="name">名称排序</option>
+              <option value="qty-asc">数量↑</option>
+              <option value="qty-desc">数量↓</option>
+              <option value="date">最新添加</option>
+            </select>
+          </div>
+          <div class="item-grid" id="items-grid"></div>
+        </div>
+
+        <!-- RECORDS -->
+        <div class="page" id="page-records">
+          <div class="filters">
+            <select class="filter-select" id="rec-type" onchange="renderRecords()">
+              <option value="">所有类型</option>
+              <option value="in">入库</option>
+              <option value="out">出库</option>
+              <option value="adjust">调整</option>
+            </select>
+            <div class="filter-search" style="flex:1;min-width:140px">
+              <span>🔍</span>
+              <input type="text" placeholder="搜索..." id="rec-search" oninput="renderRecords()">
+            </div>
+          </div>
+          <div class="record-list" id="records-list"></div>
+        </div>
+
+        <!-- LOCATIONS -->
+        <div class="page" id="page-locations">
+          <div class="section-header">
+            <div class="section-title">存储位置</div>
+            <button class="btn-accent" onclick="openAddLocation()">＋ 添加位置</button>
+          </div>
+          <div class="location-tree" id="locations-list"></div>
+        </div>
+
+        <!-- ALERTS -->
+        <div class="page" id="page-alerts">
+          <div class="record-list" id="alerts-list"></div>
+        </div>
+
+        <!-- MEMBERS -->
+        <div class="page" id="page-members">
+          <div class="section-header">
+            <div class="section-title">家庭成员</div>
+            <button class="btn-accent" onclick="openAddMember()" id="btn-add-member">＋ 邀请成员</button>
+          </div>
+          <div class="record-list" id="members-list"></div>
+        </div>
+
+        <!-- STATS -->
+        <div class="page" id="page-stats">
+          <div class="stats-grid" id="stats-summary"></div>
+          <div class="section-header" style="margin-top:8px">
+            <div class="section-title">分类库存分布</div>
+          </div>
+          <div id="cat-dist" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:24px"></div>
+          <div class="section-header">
+            <div class="section-title">出入库趋势（最近7天）</div>
+          </div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px">
+            <div id="trend-chart"></div>
+          </div>
+        </div>
+
+        <!-- ADMIN -->
+        <div class="page" id="page-admin">
+          <div class="stats-grid" id="admin-stats"></div>
+          <div class="section-header" style="margin-top:8px">
+            <div class="section-title">所有家庭</div>
+          </div>
+          <div class="admin-grid" id="admin-families"></div>
+          <div class="section-header" style="margin-top:24px">
+            <div class="section-title">所有用户</div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" style="background:var(--card);border-radius:14px;overflow:hidden">
+              <thead>
+                <tr>
+                  <th>用户</th><th>家庭</th><th>角色</th><th>注册时间</th><th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- content-area -->
+    </div><!-- main-wrap -->
+  </div><!-- app-layout -->
+</div><!-- app -->
+
+<!-- MODALS -->
+<!-- Add/Edit Item Modal -->
+<div class="modal-overlay" id="modal-item">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-item-title">添加物品</div>
+      <button class="modal-close" onclick="closeModal('modal-item')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>物品图片</label>
+      <div class="photo-upload" id="photo-upload-area" onclick="triggerPhotoInput()">
+        <input type="file" id="photo-input" accept="image/*" capture="environment" onchange="handlePhoto(event)" style="display:none">
+        <div class="pu-icon" id="pu-icon">📷</div>
+        <div class="pu-text">点击拍照或上传图片</div>
+        <div class="pu-hint">支持相机拍照 / JPG PNG GIF</div>
+      </div>
+      <img class="photo-preview" id="photo-preview" src="" alt="">
+    </div>
+    <div class="modal-grid">
+      <div class="form-group">
+        <label>物品名称 *</label>
+        <input type="text" id="item-name-input" placeholder="例：矿泉水">
+      </div>
+      <div class="form-group">
+        <label>分类</label>
+        <select id="item-cat-input">
+          <option value="食品">🍎 食品</option>
+          <option value="饮品">🥤 饮品</option>
+          <option value="日用品">🧴 日用品</option>
+          <option value="清洁用品">🧹 清洁用品</option>
+          <option value="药品">💊 药品</option>
+          <option value="办公用品">✏️ 办公用品</option>
+          <option value="电子产品">📱 电子产品</option>
+          <option value="衣物">👕 衣物</option>
+          <option value="其他">📦 其他</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>数量</label>
+        <input type="number" id="item-qty-input" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label>单位</label>
+        <input type="text" id="item-unit-input" placeholder="个/瓶/箱/kg">
+      </div>
+      <div class="form-group">
+        <label>存放位置</label>
+        <select id="item-loc-input"></select>
+      </div>
+      <div class="form-group">
+        <label>最低库存预警</label>
+        <input type="number" id="item-min-input" placeholder="低于此值预警" min="0">
+      </div>
+      <div class="form-group">
+        <label>购买价格（元）</label>
+        <input type="number" id="item-price-input" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>过期日期</label>
+        <input type="date" id="item-expire-input">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>备注</label>
+      <textarea id="item-note-input" placeholder="备注信息..." style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;resize:vertical;min-height:70px;font-size:14px;color:var(--ink);background:var(--paper)"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm" onclick="closeModal('modal-item')">取消</button>
+      <button class="btn-accent" onclick="saveItem()">保存物品</button>
+    </div>
+  </div>
+</div>
+
+<!-- Record Modal -->
+<div class="modal-overlay" id="modal-record">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-record-title">入库记录</div>
+      <button class="modal-close" onclick="closeModal('modal-record')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>物品</label>
+      <select id="rec-item-select"></select>
+    </div>
+    <div class="form-group">
+      <label>操作类型</label>
+      <select id="rec-type-select" onchange="updateRecordForm()">
+        <option value="in">📥 入库</option>
+        <option value="out">📤 出库</option>
+        <option value="adjust">🔄 数量调整</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label id="rec-qty-label">入库数量</label>
+      <div class="qty-control">
+        <button class="qty-btn" onclick="adjustRecQty(-1)">−</button>
+        <input type="number" class="qty-input" id="rec-qty" value="1" min="1">
+        <button class="qty-btn" onclick="adjustRecQty(1)">＋</button>
+      </div>
+    </div>
+    <div class="form-group" id="rec-price-group">
+      <label>单价（元）</label>
+      <input type="number" id="rec-price" placeholder="0.00" min="0" step="0.01">
+    </div>
+    <div class="form-group">
+      <label>备注</label>
+      <input type="text" id="rec-note" placeholder="说明原因...">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm" onclick="closeModal('modal-record')">取消</button>
+      <button class="btn-accent" onclick="saveRecord()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- Location Modal -->
+<div class="modal-overlay" id="modal-location">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <div class="modal-title">添加存储位置</div>
+      <button class="modal-close" onclick="closeModal('modal-location')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>位置名称</label>
+      <input type="text" id="loc-name-input" placeholder="例：冰箱上层、卧室衣柜">
+    </div>
+    <div class="form-group">
+      <label>位置图标</label>
+      <select id="loc-icon-input">
+        <option value="🏠">🏠 客厅</option>
+        <option value="🛏">🛏 卧室</option>
+        <option value="🍳">🍳 厨房</option>
+        <option value="❄️">❄️ 冰箱</option>
+        <option value="🚿">🚿 卫生间</option>
+        <option value="📦">📦 储物间</option>
+        <option value="🚗">🚗 车库</option>
+        <option value="🌿">🌿 阳台</option>
+        <option value="💼">💼 办公室</option>
+        <option value="🏪">🏪 其他</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm" onclick="closeModal('modal-location')">取消</button>
+      <button class="btn-accent" onclick="saveLocation()">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Member Modal -->
+<div class="modal-overlay" id="modal-member">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <div class="modal-title">邀请家庭成员</div>
+      <button class="modal-close" onclick="closeModal('modal-member')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>用户名</label>
+      <input type="text" id="member-username-input" placeholder="输入已注册的用户名">
+    </div>
+    <div class="form-group">
+      <label>角色</label>
+      <select id="member-role-input">
+        <option value="member">普通成员</option>
+        <option value="admin">管理员</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm" onclick="closeModal('modal-member')">取消</button>
+      <button class="btn-accent" onclick="saveMember()">邀请</button>
+    </div>
+  </div>
+</div>
+
+<!-- Item Detail Panel -->
+<div class="detail-overlay" id="detail-overlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detail-panel">
+    <div class="detail-thumb" id="detail-thumb"><div class="no-img" id="detail-emoji">📦</div></div>
+    <div class="detail-body">
+      <button onclick="closeDetail(null)" style="float:right;background:var(--paper2);border:1.5px solid var(--border);border-radius:8px;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--muted)">关闭</button>
+      <div class="detail-name" id="detail-name"></div>
+      <div class="detail-tags" id="detail-tags"></div>
+      <div class="detail-props" id="detail-props"></div>
+      <div class="section-title" style="margin-bottom:10px">快速操作</div>
+      <div class="detail-actions" id="detail-actions"></div>
+      <div class="section-title" style="margin:20px 0 10px">操作记录</div>
+      <div class="record-list" id="detail-records"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast-container"></div>
+
+<script>
+// ============================================================
+// DATA LAYER
+// ============================================================
+const DB = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+  
+  getUsers() { return this.get('jc_users') || []; },
+  setUsers(u) { this.set('jc_users', u); },
+  
+  getFamilies() { return this.get('jc_families') || []; },
+  setFamilies(f) { this.set('jc_families', f); },
+  
+  getItems(fid) { return this.get('jc_items_' + fid) || []; },
+  setItems(fid, items) { this.set('jc_items_' + fid, items); },
+  
+  getRecords(fid) { return this.get('jc_records_' + fid) || []; },
+  setRecords(fid, r) { this.set('jc_records_' + fid, r); },
+  
+  getLocations(fid) { return this.get('jc_locations_' + fid) || []; },
+  setLocations(fid, l) { this.set('jc_locations_' + fid, l); },
+  
+  getMembers(fid) { return this.get('jc_members_' + fid) || []; },
+  setMembers(fid, m) { this.set('jc_members_' + fid, m); },
+  
+  uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+};
+
+// ============================================================
+// INIT DEFAULT DATA
+// ============================================================
+function initDefaults() {
+  let users = DB.getUsers();
+  if (!users.length) {
+    users = [
+      { id: 'u_admin', username: 'admin', password: 'admin123', nickname: '超级管理员', role: 'superadmin', familyId: 'f_demo', createdAt: new Date().toISOString() },
+      { id: 'u_demo', username: 'demo', password: 'demo123', nickname: '演示用户', role: 'admin', familyId: 'f_demo', createdAt: new Date().toISOString() }
+    ];
+    DB.setUsers(users);
+  }
+  
+  let families = DB.getFamilies();
+  if (!families.length) {
+    families = [
+      { id: 'f_demo', name: '演示家庭', createdAt: new Date().toISOString(), ownerId: 'u_demo' }
+    ];
+    DB.setFamilies(families);
+  }
+  
+  const fid = 'f_demo';
+  if (!DB.getLocations(fid).length) {
+    DB.setLocations(fid, [
+      { id: DB.uid(), name: '厨房', icon: '🍳' },
+      { id: DB.uid(), name: '冰箱', icon: '❄️' },
+      { id: DB.uid(), name: '客厅储物柜', icon: '🏠' },
+      { id: DB.uid(), name: '卧室衣柜', icon: '🛏' },
+      { id: DB.uid(), name: '卫生间', icon: '🚿' },
+    ]);
+  }
+  
+  if (!DB.getMembers(fid).length) {
+    DB.setMembers(fid, [
+      { userId: 'u_demo', role: 'admin', joinedAt: new Date().toISOString() }
+    ]);
+  }
+  
+  if (!DB.getItems(fid).length) {
+    const locs = DB.getLocations(fid);
+    const now = new Date();
+    const items = [
+      { id: DB.uid(), name: '矿泉水', category: '饮品', qty: 24, unit: '瓶', locationId: locs[0]?.id, minQty: 6, price: 2, note: '农夫山泉', image: null, emoji: '💧', createdAt: now.toISOString(), expire: '' },
+      { id: DB.uid(), name: '酱油', category: '食品', qty: 2, unit: '瓶', locationId: locs[0]?.id, minQty: 1, price: 12, note: '生抽', image: null, emoji: '🫙', createdAt: now.toISOString(), expire: '2025-12-01' },
+      { id: DB.uid(), name: '洗衣液', category: '清洁用品', qty: 1, unit: '桶', locationId: locs[2]?.id, minQty: 1, price: 49, note: '', image: null, emoji: '🧴', createdAt: now.toISOString(), expire: '' },
+      { id: DB.uid(), name: '牛奶', category: '饮品', qty: 3, unit: '盒', locationId: locs[1]?.id, minQty: 5, price: 8, note: '全脂牛奶', image: null, emoji: '🥛', createdAt: now.toISOString(), expire: '2025-03-20' },
+      { id: DB.uid(), name: '创可贴', category: '药品', qty: 10, unit: '片', locationId: locs[4]?.id, minQty: 5, price: 15, note: '', image: null, emoji: '🩹', createdAt: now.toISOString(), expire: '' },
+      { id: DB.uid(), name: '垃圾袋', category: '日用品', qty: 50, unit: '个', locationId: locs[2]?.id, minQty: 10, price: 0.5, note: '', image: null, emoji: '🛍', createdAt: now.toISOString(), expire: '' },
+    ];
+    DB.setItems(fid, items);
+    
+    const recs = items.slice(0, 4).map(it => ({
+      id: DB.uid(), itemId: it.id, itemName: it.name,
+      type: 'in', qty: it.qty, note: '初始入库',
+      userId: 'u_demo', userName: '演示用户',
+      price: it.price, createdAt: now.toISOString()
+    }));
+    DB.setRecords(fid, recs);
+  }
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let currentUser = null;
+let currentFamily = null;
+let currentPage = 'dashboard';
+let editingItemId = null;
+let itemPhotoData = null;
+let detailItemId = null;
+
+// ============================================================
+// AUTH
+// ============================================================
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
+  document.getElementById('login-form').style.display = tab === 'login' ? '' : 'none';
+  document.getElementById('register-form').style.display = tab === 'register' ? '' : 'none';
+}
+
+function doLogin() {
+  const u = document.getElementById('login-username').value.trim();
+  const p = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+  if (!u || !p) { err.textContent = '请填写用户名和密码'; return; }
+  const users = DB.getUsers();
+  const user = users.find(x => x.username === u && x.password === p);
+  if (!user) { err.textContent = '用户名或密码错误'; return; }
+  err.textContent = '';
+  loginAs(user);
+}
+
+function doRegister() {
+  const family = document.getElementById('reg-family').value.trim();
+  const username = document.getElementById('reg-username').value.trim();
+  const nickname = document.getElementById('reg-nickname').value.trim();
+  const password = document.getElementById('reg-password').value;
+  const err = document.getElementById('reg-error');
+  if (!family || !username || !password) { err.textContent = '请填写必填项'; return; }
+  if (password.length < 6) { err.textContent = '密码至少6位'; return; }
+  const users = DB.getUsers();
+  if (users.find(u => u.username === username)) { err.textContent = '用户名已存在'; return; }
+  
+  const fid = 'f_' + DB.uid();
+  const uid = 'u_' + DB.uid();
+  const newUser = { id: uid, username, password, nickname: nickname || username, role: 'admin', familyId: fid, createdAt: new Date().toISOString() };
+  users.push(newUser);
+  DB.setUsers(users);
+  
+  const families = DB.getFamilies();
+  families.push({ id: fid, name: family, createdAt: new Date().toISOString(), ownerId: uid });
+  DB.setFamilies(families);
+  
+  DB.setMembers(fid, [{ userId: uid, role: 'admin', joinedAt: new Date().toISOString() }]);
+  DB.setLocations(fid, [
+    { id: DB.uid(), name: '客厅', icon: '🏠' },
+    { id: DB.uid(), name: '厨房', icon: '🍳' },
+    { id: DB.uid(), name: '卧室', icon: '🛏' },
+  ]);
+  DB.setItems(fid, []);
+  DB.setRecords(fid, []);
+  
+  err.textContent = '';
+  loginAs(newUser);
+}
+
+function loginAs(user) {
+  currentUser = user;
+  const families = DB.getFamilies();
+  currentFamily = families.find(f => f.id === user.familyId) || families[0];
+  currentUser.familyId = currentFamily.id;
+  updateSidebar();
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  goPage('dashboard');
+  showToast('欢迎回来，' + user.nickname + '！', 'success');
+}
+
+function doLogout() {
+  if (!confirm('确定要退出登录吗？')) return;
+  currentUser = null;
+  currentFamily = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-password').value = '';
+}
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+function updateSidebar() {
+  document.getElementById('sb-family-name').textContent = currentFamily.name;
+  document.getElementById('sb-family-avatar').textContent = currentFamily.name.slice(0, 1);
+  document.getElementById('sb-user-name').textContent = currentUser.nickname;
+  document.getElementById('sb-user-avatar').textContent = currentUser.nickname.slice(0, 1);
+  document.getElementById('sb-user-role').textContent = currentUser.role === 'superadmin' ? '超级管理员' : currentUser.role === 'admin' ? '家庭管理员' : '普通成员';
+  
+  // Admin nav
+  const adminNav = document.querySelector('.admin-only');
+  if (adminNav) adminNav.style.display = currentUser.role === 'superadmin' ? '' : 'none';
+  
+  updateAlertBadge();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('open');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const PAGE_TITLES = {
+  dashboard: '总览',
+  items: '物品管理',
+  records: '进出记录',
+  locations: '位置管理',
+  alerts: '库存预警',
+  members: '成员管理',
+  stats: '统计报表',
+  admin: '系统管理'
+};
+
+const PAGE_ACTIONS = {
+  items: `<button class="btn-accent" onclick="openAddItem()">＋ 添加物品</button>`,
+  records: `<button class="btn-accent" onclick="openAddRecord()">＋ 记录进出</button>`,
+  dashboard: `<button class="btn-icon" onclick="refreshPage()" title="刷新">↻</button>`
+};
+
+function goPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector('.nav-item[data-page="' + page + '"]')?.classList.add('active');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[page] || page;
+  document.getElementById('topbar-actions').innerHTML = (PAGE_ACTIONS[page] || '') + `<button class="btn-icon" onclick="refreshPage()" title="刷新">↻</button>`;
+  closeSidebar();
+  renderPage(page);
+}
+
+function refreshPage() { renderPage(currentPage); showToast('已刷新', 'success'); }
+
+function renderPage(page) {
+  switch(page) {
+    case 'dashboard': renderDashboard(); break;
+    case 'items': renderItems(); break;
+    case 'records': renderRecords(); break;
+    case 'locations': renderLocations(); break;
+    case 'alerts': renderAlerts(); break;
+    case 'members': renderMembers(); break;
+    case 'stats': renderStats(); break;
+    case 'admin': renderAdmin(); break;
+  }
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const fid = currentFamily.id;
+  const items = DB.getItems(fid);
+  const records = DB.getRecords(fid);
+  const locs = DB.getLocations(fid);
+  
+  const totalQty = items.reduce((s, i) => s + (i.qty || 0), 0);
+  const lowItems = items.filter(i => i.minQty && i.qty <= i.minQty);
+  const expiringSoon = items.filter(i => {
+    if (!i.expire) return false;
+    const d = new Date(i.expire); const now = new Date();
+    return (d - now) < 7 * 24 * 3600 * 1000 && d > now;
+  });
+  const expired = items.filter(i => i.expire && new Date(i.expire) < new Date());
+  
+  const recent7 = records.filter(r => new Date(r.createdAt) > new Date(Date.now() - 7*24*3600*1000));
+  const inTotal = recent7.filter(r => r.type === 'in').reduce((s,r) => s+r.qty, 0);
+  const outTotal = recent7.filter(r => r.type === 'out').reduce((s,r) => s+r.qty, 0);
+  
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-label">物品种类</div><div class="stat-value">${items.length}</div><div class="stat-sub">共${totalQty}件</div></div>
+    <div class="stat-card"><div class="stat-icon">📍</div><div class="stat-label">存储位置</div><div class="stat-value">${locs.length}</div><div class="stat-sub">个区域</div></div>
+    <div class="stat-card"><div class="stat-icon">📥</div><div class="stat-label">本周入库</div><div class="stat-value">${inTotal}</div><div class="stat-sub">件</div></div>
+    <div class="stat-card"><div class="stat-icon">📤</div><div class="stat-label">本周出库</div><div class="stat-value">${outTotal}</div><div class="stat-sub">件</div></div>
+    <div class="stat-card"><div class="stat-icon">🔔</div><div class="stat-label">库存预警</div><div class="stat-value" style="color:${lowItems.length?'var(--danger)':'var(--success)'}">${lowItems.length}</div><div class="stat-sub">种物品不足</div></div>
+    <div class="stat-card"><div class="stat-icon">⏰</div><div class="stat-label">即将过期</div><div class="stat-value" style="color:${expiringSoon.length?'var(--warn)':'var(--success)'}">${expiringSoon.length + expired.length}</div><div class="stat-sub">种物品</div></div>
+  `;
+  
+  let alerts = '';
+  if (lowItems.length) alerts += `<div class="alert warn">🔔 有 ${lowItems.length} 种物品库存不足，请及时补充：${lowItems.slice(0,3).map(i=>i.name).join('、')}${lowItems.length>3?'…':''}</div>`;
+  if (expired.length) alerts += `<div class="alert danger">⚠️ 有 ${expired.length} 种物品已过期，请处理：${expired.slice(0,3).map(i=>i.name).join('、')}${expired.length>3?'…':''}</div>`;
+  if (expiringSoon.length) alerts += `<div class="alert warn">⏰ 有 ${expiringSoon.length} 种物品7天内到期</div>`;
+  document.getElementById('dash-alerts-wrap').innerHTML = alerts;
+  
+  // Recent records
+  const recentRecs = [...records].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5);
+  document.getElementById('dash-recent').innerHTML = recentRecs.length ? 
+    recentRecs.map(r => recordHtml(r, items)).join('') :
+    `<div class="empty-state" style="padding:24px"><div class="es-icon">📋</div><p>暂无操作记录</p></div>`;
+  
+  // Quick items
+  const qItems = [...items].sort((a,b) => b.createdAt.localeCompare(a.createdAt)).slice(0,6);
+  document.getElementById('dash-items').innerHTML = qItems.map(item => itemCardHtml(item, locs)).join('') || `<div style="grid-column:1/-1"><div class="empty-state"><div class="es-icon">📦</div><h3>还没有物品</h3><p>点击右上角添加第一件物品</p></div></div>`;
+}
+
+// ============================================================
+// ITEMS
+// ============================================================
+function renderItems() {
+  const fid = currentFamily.id;
+  const items = DB.getItems(fid);
+  const locs = DB.getLocations(fid);
+  const cats = [...new Set(items.map(i => i.category).filter(Boolean))];
+  
+  // Fill filters
+  const catF = document.getElementById('item-cat-filter');
+  const selCat = catF.value;
+  catF.innerHTML = '<option value="">所有分类</option>' + cats.map(c => `<option value="${c}" ${selCat===c?'selected':''}>${c}</option>`).join('');
+  
+  const locF = document.getElementById('item-loc-filter');
+  const selLoc = locF.value;
+  locF.innerHTML = '<option value="">所有位置</option>' + locs.map(l => `<option value="${l.id}" ${selLoc===l.id?'selected':''}>${l.icon} ${l.name}</option>`).join('');
+  
+  const search = (document.getElementById('item-search').value || '').toLowerCase();
+  const cat = catF.value;
+  const loc = locF.value;
+  const sort = document.getElementById('item-sort').value;
+  
+  let filtered = items.filter(i => {
+    if (search && !i.name.toLowerCase().includes(search)) return false;
+    if (cat && i.category !== cat) return false;
+    if (loc && i.locationId !== loc) return false;
+    return true;
+  });
+  
+  if (sort === 'name') filtered.sort((a,b) => a.name.localeCompare(b.name));
+  else if (sort === 'qty-asc') filtered.sort((a,b) => a.qty - b.qty);
+  else if (sort === 'qty-desc') filtered.sort((a,b) => b.qty - a.qty);
+  else if (sort === 'date') filtered.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+  
+  document.getElementById('items-grid').innerHTML = filtered.length ?
+    filtered.map(item => itemCardHtml(item, locs)).join('') :
+    `<div style="grid-column:1/-1"><div class="empty-state"><div class="es-icon">🔍</div><h3>没有匹配的物品</h3><p>尝试调整搜索条件</p></div></div>`;
+}
+
+function itemCardHtml(item, locs) {
+  const loc = locs.find(l => l.id === item.locationId);
+  const status = getItemStatus(item);
+  const statusColor = status === 'normal' ? 'var(--success)' : status === 'low' ? 'var(--danger)' : status === 'expired' ? '#888' : 'var(--warn)';
+  const thumb = item.image ? `<img src="${item.image}" alt="">` : `<div class="no-img">${item.emoji || catEmoji(item.category)}</div>`;
+  return `<div class="item-card" onclick="showDetail('${item.id}')">
+    <div class="item-thumb">${thumb}<div class="item-status-dot" style="background:${statusColor}"></div></div>
+    <div class="item-info">
+      <div class="item-name">${item.name}</div>
+      <div class="item-meta">
+        <span class="tag">${item.category || '其他'}</span>
+        ${loc ? `<span class="tag">${loc.icon}${loc.name}</span>` : ''}
+        ${status === 'low' ? '<span class="tag danger">库存不足</span>' : ''}
+        ${status === 'expired' ? '<span class="tag" style="background:#eee">已过期</span>' : ''}
+        ${status === 'expiring' ? '<span class="tag warn">即将过期</span>' : ''}
+      </div>
+      <div class="item-qty">
+        <div><span class="qty-num">${item.qty || 0}</span> <span class="qty-unit">${item.unit || ''}</span></div>
+        ${item.price ? `<span class="tag accent">¥${item.price}</span>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function getItemStatus(item) {
+  if (item.expire && new Date(item.expire) < new Date()) return 'expired';
+  if (item.expire && (new Date(item.expire) - new Date()) < 7*24*3600*1000) return 'expiring';
+  if (item.minQty && item.qty <= item.minQty) return 'low';
+  return 'normal';
+}
+
+function catEmoji(cat) {
+  const map = { '食品':'🍎', '饮品':'💧', '日用品':'🧴', '清洁用品':'🧹', '药品':'💊', '办公用品':'✏️', '电子产品':'📱', '衣物':'👕' };
+  return map[cat] || '📦';
+}
+
+// ============================================================
+// RECORDS
+// ============================================================
+function renderRecords() {
+  const fid = currentFamily.id;
+  const records = DB.getRecords(fid);
+  const items = DB.getItems(fid);
+  const typeF = document.getElementById('rec-type').value;
+  const search = (document.getElementById('rec-search').value || '').toLowerCase();
+  
+  let filtered = records.filter(r => {
+    if (typeF && r.type !== typeF) return false;
+    if (search && !r.itemName.toLowerCase().includes(search) && !(r.note||'').toLowerCase().includes(search)) return false;
+    return true;
+  }).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+  
+  document.getElementById('records-list').innerHTML = filtered.length ?
+    filtered.map(r => recordHtml(r, items)).join('') :
+    `<div class="empty-state"><div class="es-icon">📋</div><h3>暂无记录</h3></div>`;
+}
+
+function recordHtml(r, items) {
+  const typeMap = { in: { icon: '📥', label: '入库', cls: 'in', sign: '+' }, out: { icon: '📤', label: '出库', cls: 'out', sign: '-' }, adjust: { icon: '🔄', label: '调整', cls: 'adjust', sign: '' } };
+  const t = typeMap[r.type] || typeMap.adjust;
+  const dt = new Date(r.createdAt);
+  const dtStr = dt.toLocaleDateString('zh-CN') + ' ' + dt.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'});
+  return `<div class="record-item">
+    <div class="record-icon ${t.cls}">${t.icon}</div>
+    <div class="record-body">
+      <div class="record-name">${r.itemName}</div>
+      <div class="record-meta">${t.label} · ${r.userName || '未知'} · ${dtStr}${r.note ? ' · ' + r.note : ''}</div>
+    </div>
+    <div class="record-qty ${t.cls}">${t.sign}${r.qty}</div>
+  </div>`;
+}
+
+// ============================================================
+// LOCATIONS
+// ============================================================
+function renderLocations() {
+  const fid = currentFamily.id;
+  const locs = DB.getLocations(fid);
+  const items = DB.getItems(fid);
+  
+  document.getElementById('locations-list').innerHTML = locs.length ?
+    locs.map(l => {
+      const cnt = items.filter(i => i.locationId === l.id).length;
+      return `<div class="loc-item">
+        <div class="loc-icon">${l.icon}</div>
+        <div><div class="loc-name">${l.name}</div><div class="loc-count">${cnt} 件物品</div></div>
+        <div class="loc-actions">
+          <button class="btn-sm" onclick="filterByLoc('${l.id}')">查看物品</button>
+          <button class="btn-sm danger" onclick="deleteLocation('${l.id}')">删除</button>
+        </div>
+      </div>`;
+    }).join('') :
+    `<div class="empty-state"><div class="es-icon">📍</div><h3>还没有位置</h3><p>添加存储位置来更好地管理物品</p></div>`;
+}
+
+function filterByLoc(locId) {
+  goPage('items');
+  setTimeout(() => { document.getElementById('item-loc-filter').value = locId; renderItems(); }, 100);
+}
+
+function deleteLocation(locId) {
+  const fid = currentFamily.id;
+  const items = DB.getItems(fid).filter(i => i.locationId === locId);
+  if (items.length && !confirm(`该位置下有 ${items.length} 件物品，删除位置后物品位置将清空，确定继续？`)) return;
+  const locs = DB.getLocations(fid).filter(l => l.id !== locId);
+  DB.setLocations(fid, locs);
+  const updatedItems = DB.getItems(fid).map(i => i.locationId === locId ? {...i, locationId: null} : i);
+  DB.setItems(fid, updatedItems);
+  renderLocations();
+  showToast('位置已删除', 'success');
+}
+
+// ============================================================
+// ALERTS
+// ============================================================
+function renderAlerts() {
+  const fid = currentFamily.id;
+  const items = DB.getItems(fid);
+  const low = items.filter(i => i.minQty && i.qty <= i.minQty);
+  const expired = items.filter(i => i.expire && new Date(i.expire) < new Date());
+  const expiring = items.filter(i => {
+    if (!i.expire) return false;
+    const d = new Date(i.expire); const now = new Date();
+    return (d - now) < 7*24*3600*1000 && d > now;
+  });
+  
+  const html = [...expired.map(i => alertItemHtml(i, 'danger', '⚠️', '已过期')),
+               ...expiring.map(i => alertItemHtml(i, 'warn', '⏰', '即将过期')),
+               ...low.map(i => alertItemHtml(i, 'danger', '🔔', '库存不足'))].join('');
+  
+  document.getElementById('alerts-list').innerHTML = html || `<div class="empty-state"><div class="es-icon">✅</div><h3>暂无预警</h3><p>所有物品库存正常</p></div>`;
+  updateAlertBadge();
+}
+
+function alertItemHtml(item, type, icon, label) {
+  const extra = item.expire ? `到期：${item.expire}` : `当前：${item.qty}${item.unit||''}，最低：${item.minQty}${item.unit||''}`;
+  return `<div class="record-item">
+    <div class="record-icon ${type==='danger'?'out':'adjust'}">${icon}</div>
+    <div class="record-body">
+      <div class="record-name">${item.name}</div>
+      <div class="record-meta">${label} · ${extra}</div>
+    </div>
+    <button class="btn-sm" onclick="showDetail('${item.id}')">查看</button>
+  </div>`;
+}
+
+function updateAlertBadge() {
+  const fid = currentFamily.id;
+  if (!fid) return;
+  const items = DB.getItems(fid);
+  const cnt = items.filter(i => (i.minQty && i.qty <= i.minQty) || (i.expire && new Date(i.expire) < new Date())).length;
+  const badge = document.getElementById('alert-badge');
+  if (badge) { badge.textContent = cnt; badge.style.display = cnt ? '' : 'none'; }
+}
+
+// ============================================================
+// MEMBERS
+// ============================================================
+function renderMembers() {
+  const fid = currentFamily.id;
+  const members = DB.getMembers(fid);
+  const users = DB.getUsers();
+  const isAdmin = currentUser.role === 'admin' || currentUser.role === 'superadmin';
+  document.getElementById('btn-add-member').style.display = isAdmin ? '' : 'none';
+  
+  document.getElementById('members-list').innerHTML = members.map(m => {
+    const user = users.find(u => u.id === m.userId);
+    if (!user) return '';
+    const roleLabel = m.role === 'admin' ? '管理员' : '普通成员';
+    const canRemove = isAdmin && user.id !== currentUser.id;
+    return `<div class="record-item">
+      <div class="user-avatar" style="width:40px;height:40px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#fff">${user.nickname.slice(0,1)}</div>
+      <div class="record-body">
+        <div class="record-name">${user.nickname} (@${user.username})</div>
+        <div class="record-meta">${roleLabel} · 加入于 ${new Date(m.joinedAt).toLocaleDateString('zh-CN')}</div>
+      </div>
+      ${canRemove ? `<button class="btn-sm danger" onclick="removeMember('${m.userId}')">移除</button>` : `<span class="tag ${m.role==='admin'?'accent':''}">${roleLabel}</span>`}
+    </div>`;
+  }).join('') || `<div class="empty-state"><div class="es-icon">👥</div><h3>还没有成员</h3></div>`;
+}
+
+function removeMember(uid) {
+  if (!confirm('确定移除该成员？')) return;
+  const fid = currentFamily.id;
+  DB.setMembers(fid, DB.getMembers(fid).filter(m => m.userId !== uid));
+  renderMembers();
+  showToast('成员已移除', 'success');
+}
+
+// ============================================================
+// STATS
+// ============================================================
+function renderStats() {
+  const fid = currentFamily.id;
+  const items = DB.getItems(fid);
+  const records = DB.getRecords(fid);
+  
+  const totalValue = items.reduce((s,i) => s + (i.price||0)*(i.qty||0), 0);
+  const cats = [...new Set(items.map(i=>i.category))];
+  
+  document.getElementById('stats-summary').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-label">库存总价值</div><div class="stat-value">¥${totalValue.toFixed(0)}</div><div class="stat-sub">元</div></div>
+    <div class="stat-card"><div class="stat-icon">🏷</div><div class="stat-label">分类数</div><div class="stat-value">${cats.length}</div><div class="stat-sub">个分类</div></div>
+    <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-label">总记录数</div><div class="stat-value">${records.length}</div><div class="stat-sub">条</div></div>
+    <div class="stat-card"><div class="stat-icon">📊</div><div class="stat-label">总物品种类</div><div class="stat-value">${items.length}</div><div class="stat-sub">种</div></div>
+  `;
+  
+  // Category distribution
+  const catData = cats.map(c => ({ cat: c, count: items.filter(i=>i.category===c).length, value: items.filter(i=>i.category===c).reduce((s,i)=>s+(i.price||0)*(i.qty||0),0) })).sort((a,b)=>b.count-a.count);
+  const maxCount = Math.max(...catData.map(d=>d.count), 1);
+  document.getElementById('cat-dist').innerHTML = catData.map(d => `
+    <div class="stat-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="stat-label">${d.cat}</div>
+        <div class="tag">${d.count}种</div>
+      </div>
+      <div style="background:var(--border);border-radius:4px;height:6px;overflow:hidden">
+        <div style="background:var(--accent);height:100%;width:${d.count/maxCount*100}%;border-radius:4px;transition:width .6s"></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">总价值 ¥${d.value.toFixed(0)}</div>
+    </div>
+  `).join('');
+  
+  // Trend chart
+  const days = [];
+  for (let i=6; i>=0; i--) {
+    const d = new Date(Date.now() - i*24*3600*1000);
+    const dateStr = d.toISOString().slice(0,10);
+    const dayRecs = records.filter(r => r.createdAt.slice(0,10) === dateStr);
+    days.push({ label: ['日','一','二','三','四','五','六'][d.getDay()], inQty: dayRecs.filter(r=>r.type==='in').reduce((s,r)=>s+r.qty,0), outQty: dayRecs.filter(r=>r.type==='out').reduce((s,r)=>s+r.qty,0) });
+  }
+  const maxV = Math.max(...days.map(d=>Math.max(d.inQty,d.outQty)), 1);
+  document.getElementById('trend-chart').innerHTML = `
+    <div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-bottom:8px">
+      ${days.map(d => `
+        <div style="flex:1;display:flex;flex-direction:column;gap:2px;align-items:center;height:100%;justify-content:flex-end">
+          <div title="入库${d.inQty}" style="width:60%;background:var(--success);opacity:.7;border-radius:3px 3px 0 0;height:${d.inQty/maxV*100}%;min-height:${d.inQty?2:0}px;transition:height .6s"></div>
+          <div title="出库${d.outQty}" style="width:60%;background:var(--danger);opacity:.7;border-radius:3px 3px 0 0;height:${d.outQty/maxV*100}%;min-height:${d.outQty?2:0}px;transition:height .6s"></div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="display:flex;gap:4px">
+      ${days.map(d=>`<div style="flex:1;text-align:center;font-size:11px;color:var(--muted)">周${d.label}</div>`).join('')}
+    </div>
+    <div style="display:flex;gap:16px;margin-top:10px;font-size:12px">
+      <span><span style="display:inline-block;width:10px;height:10px;background:var(--success);border-radius:2px;opacity:.7;margin-right:4px"></span>入库</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:2px;opacity:.7;margin-right:4px"></span>出库</span>
+    </div>
+  `;
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+function renderAdmin() {
+  if (currentUser.role !== 'superadmin') { showToast('权限不足', 'danger'); return; }
+  const families = DB.getFamilies();
+  const users = DB.getUsers();
+  
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">🏠</div><div class="stat-label">家庭总数</div><div class="stat-value">${families.length}</div></div>
+    <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-label">用户总数</div><div class="stat-value">${users.length}</div></div>
+    <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-label">总物品种类</div><div class="stat-value">${families.reduce((s,f)=>s+DB.getItems(f.id).length,0)}</div></div>
+    <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-label">总操作记录</div><div class="stat-value">${families.reduce((s,f)=>s+DB.getRecords(f.id).length,0)}</div></div>
+  `;
+  
+  document.getElementById('admin-families').innerHTML = families.map(f => {
+    const fUsers = users.filter(u => u.familyId === f.id);
+    const items = DB.getItems(f.id);
+    const records = DB.getRecords(f.id);
+    return `<div class="family-card">
+      <div class="family-card-header">
+        <div class="family-card-avatar">${f.name.slice(0,1)}</div>
+        <div><div class="family-card-name">${f.name}</div><div class="family-card-sub">创建于 ${new Date(f.createdAt).toLocaleDateString('zh-CN')}</div></div>
+      </div>
+      <div class="family-stats">
+        <div class="fam-stat"><div class="fam-stat-v">${fUsers.length}</div><div class="fam-stat-l">成员</div></div>
+        <div class="fam-stat"><div class="fam-stat-v">${items.length}</div><div class="fam-stat-l">物品</div></div>
+        <div class="fam-stat"><div class="fam-stat-v">${records.length}</div><div class="fam-stat-l">记录</div></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-sm" onclick="switchToFamily('${f.id}')">切换到此家庭</button>
+        ${f.id !== 'f_demo' ? `<button class="btn-sm danger" onclick="adminDeleteFamily('${f.id}')">删除家庭</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  
+  document.getElementById('admin-users-tbody').innerHTML = users.map(u => {
+    const fam = families.find(f => f.id === u.familyId);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="user-avatar" style="width:32px;height:32px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff">${u.nickname.slice(0,1)}</div><div><div style="font-weight:600;font-size:13.5px">${u.nickname}</div><div style="font-size:12px;color:var(--muted)">@${u.username}</div></div></div></td>
+      <td>${fam?.name || '—'}</td>
+      <td><span class="tag ${u.role==='superadmin'?'accent':''}">${u.role==='superadmin'?'超管':u.role==='admin'?'管理员':'成员'}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${new Date(u.createdAt).toLocaleDateString('zh-CN')}</td>
+      <td>${u.id !== currentUser.id ? `<button class="btn-sm danger" onclick="adminDeleteUser('${u.id}')">删除</button>` : '<span style="font-size:12px;color:var(--muted)">当前用户</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function switchToFamily(fid) {
+  const families = DB.getFamilies();
+  currentFamily = families.find(f => f.id === fid);
+  updateSidebar();
+  goPage('dashboard');
+  showToast('已切换到 ' + currentFamily.name, 'success');
+}
+
+function adminDeleteFamily(fid) {
+  if (!confirm('删除家庭将清除其所有数据，确定继续？')) return;
+  const families = DB.getFamilies().filter(f => f.id !== fid);
+  DB.setFamilies(families);
+  const users = DB.getUsers().map(u => u.familyId === fid ? {...u, familyId: 'f_demo'} : u);
+  DB.setUsers(users);
+  renderAdmin();
+  showToast('家庭已删除', 'success');
+}
+
+function adminDeleteUser(uid) {
+  if (!confirm('确定删除该用户？')) return;
+  DB.setUsers(DB.getUsers().filter(u => u.id !== uid));
+  renderAdmin();
+  showToast('用户已删除', 'success');
+}
+
+// ============================================================
+// ITEM DETAIL PANEL
+// ============================================================
+function showDetail(itemId) {
+  const fid = currentFamily.id;
+  const items = DB.getItems(fid);
+  const locs = DB.getLocations(fid);
+  const records = DB.getRecords(fid);
+  const item = items.find(i => i.id === itemId);
+  if (!item) return;
+  detailItemId = itemId;
+  
+  const loc = locs.find(l => l.id === item.locationId);
+  const status = getItemStatus(item);
+  
+  const thumb = document.getElementById('detail-thumb');
+  if (item.image) {
+    thumb.innerHTML = `<img src="${item.image}" alt="">`;
+  } else {
+    thumb.innerHTML = `<div class="no-img">${item.emoji || catEmoji(item.category)}</div>`;
+  }
+  
+  document.getElementById('detail-name').textContent = item.name;
+  
+  const statusLabels = { normal: '<span class="tag success">正常</span>', low: '<span class="tag danger">库存不足</span>', expired: '<span class="tag">已过期</span>', expiring: '<span class="tag warn">即将过期</span>' };
+  document.getElementById('detail-tags').innerHTML = `
+    <span class="tag accent">${item.category || '其他'}</span>
+    ${loc ? `<span class="tag">${loc.icon} ${loc.name}</span>` : ''}
+    ${statusLabels[status] || ''}
+  `;
+  
+  document.getElementById('detail-props').innerHTML = `
+    <div class="detail-prop"><div class="detail-prop-l">当前数量</div><div class="detail-prop-v">${item.qty || 0} ${item.unit || ''}</div></div>
+    <div class="detail-prop"><div class="detail-prop-l">最低预警</div><div class="detail-prop-v">${item.minQty || '未设置'} ${item.minQty ? item.unit||'' : ''}</div></div>
+    <div class="detail-prop"><div class="detail-prop-l">单价</div><div class="detail-prop-v">${item.price ? '¥'+item.price : '未记录'}</div></div>
+    <div class="detail-prop"><div class="detail-prop-l">过期日期</div><div class="detail-prop-v">${item.expire || '无'}</div></div>
+    ${item.note ? `<div class="detail-prop" style="grid-column:1/-1"><div class="detail-prop-l">备注</div><div class="detail-prop-v" style="font-size:13px;font-weight:400">${item.note}</div></div>` : ''}
+  `;
+  
+  document.getElementById('detail-actions').innerHTML = `
+    <button class="btn-accent" onclick="quickRecord('in','${item.id}')">📥 入库</button>
+    <button class="btn-accent" style="background:var(--danger)" onclick="quickRecord('out','${item.id}')">📤 出库</button>
+    <button class="btn-sm" onclick="openEditItem('${item.id}')">✏️ 编辑</button>
+    <button class="btn-sm danger" onclick="deleteItem('${item.id}')">🗑 删除</button>
+  `;
+  
+  const itemRecs = records.filter(r => r.itemId === item.id).sort((a,b) => b.createdAt.localeCompare(a.createdAt)).slice(0,10);
+  document.getElementById('detail-records').innerHTML = itemRecs.length ?
+    itemRecs.map(r => recordHtml(r, items)).join('') :
+    `<div class="empty-state" style="padding:20px"><div class="es-icon">📋</div><p>暂无记录</p></div>`;
+  
+  document.getElementById('detail-overlay').classList.add('open');
+}
+
+function closeDetail(e) {
+  if (e && e.target !== document.getElementById('detail-overlay')) return;
+  document.getElementById('detail-overlay').classList.remove('open');
+  detailItemId = null;
+}
+
+function quickRecord(type, itemId) {
+  closeDetail(null);
+  openAddRecord(type, itemId);
+}
+
+// ============================================================
+// ADD / EDIT ITEM
+// ============================================================
+function openAddItem() {
+  editingItemId = null;
+  itemPhotoData = null;
+  document.getElementById('modal-item-title').textContent = '添加物品';
+  document.getElementById('item-name-input').value = '';
+  document.getElementById('item-cat-input').value = '食品';
+  document.getElementById('item-qty-input').value = '';
+  document.getElementById('item-unit-input').value = '个';
+  document.getElementById('item-min-input').value = '';
+  document.getElementById('item-price-input').value = '';
+  document.getElementById('item-expire-input').value = '';
+  document.getElementById('item-note-input').value = '';
+  document.getElementById('photo-preview').classList.remove('show');
+  document.getElementById('photo-preview').src = '';
+  document.getElementById('pu-icon').textContent = '📷';
+  fillLocSelect('item-loc-input');
+  openModal('modal-item');
+}
+
+function openEditItem(itemId) {
+  closeDetail(null);
+  const item = DB.getItems(currentFamily.id).find(i => i.id === itemId);
+  if (!item) return;
+  editingItemId = itemId;
+  itemPhotoData = item.image || null;
+  document.getElementById('modal-item-title').textContent = '编辑物品';
+  document.getElementById('item-name-input').value = item.name;
+  document.getElementById('item-cat-input').value = item.category || '其他';
+  document.getElementById('item-qty-input').value = item.qty || '';
+  document.getElementById('item-unit-input').value = item.unit || '';
+  document.getElementById('item-min-input').value = item.minQty || '';
+  document.getElementById('item-price-input').value = item.price || '';
+  document.getElementById('item-expire-input').value = item.expire || '';
+  document.getElementById('item-note-input').value = item.note || '';
+  fillLocSelect('item-loc-input', item.locationId);
+  if (item.image) {
+    document.getElementById('photo-preview').src = item.image;
+    document.getElementById('photo-preview').classList.add('show');
+    document.getElementById('pu-icon').textContent = '✅';
+  } else {
+    document.getElementById('photo-preview').classList.remove('show');
+    document.getElementById('pu-icon').textContent = '📷';
+  }
+  openModal('modal-item');
+}
+
+function triggerPhotoInput() {
+  // Create a temporary file input for camera/gallery
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  // Try to use camera on mobile
+  if (/Mobi|Android/i.test(navigator.userAgent)) input.capture = 'environment';
+  input.onchange = (e) => handlePhoto(e);
+  input.click();
+}
+
+function handlePhoto(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showToast('图片过大，请选择5MB以内的图片', 'warn'); return; }
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    // Compress the image
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxSize = 400;
+      let w = img.width, h = img.height;
+      if (w > maxSize || h > maxSize) {
+        if (w > h) { h = h * maxSize / w; w = maxSize; }
+        else { w = w * maxSize / h; h = maxSize; }
+      }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      itemPhotoData = canvas.toDataURL('image/jpeg', 0.75);
+      document.getElementById('photo-preview').src = itemPhotoData;
+      document.getElementById('photo-preview').classList.add('show');
+      document.getElementById('pu-icon').textContent = '✅';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveItem() {
+  const name = document.getElementById('item-name-input').value.trim();
+  if (!name) { showToast('请填写物品名称', 'warn'); return; }
+  const fid = currentFamily.id;
+  const items = DB.getItems(fid);
+  const cat = document.getElementById('item-cat-input').value;
+  const now = new Date().toISOString();
+  
+  const itemData = {
+    name,
+    category: cat,
+    qty: parseFloat(document.getElementById('item-qty-input').value) || 0,
+    unit: document.getElementById('item-unit-input').value.trim() || '个',
+    locationId: document.getElementById('item-loc-input').value || null,
+    minQty: parseFloat(document.getElementById('item-min-input').value) || 0,
+    price: parseFloat(document.getElementById('item-price-input').value) || 0,
+    expire: document.getElementById('item-expire-input').value || '',
+    note: document.getElementById('item-note-input').value.trim(),
+    image: itemPhotoData,
+    emoji: catEmoji(cat),
+  };
+  
+  if (editingItemId) {
+    const idx = items.findIndex(i => i.id === editingItemId);
+    if (idx >= 0) { items[idx] = {...items[idx], ...itemData}; }
+    DB.setItems(fid, items);
+    showToast('物品已更新', 'success');
+  } else {
+    const newItem = { id: DB.uid(), ...itemData, createdAt: now };
+    items.push(newItem);
+    DB.setItems(fid, items);
+    // Auto create "in" record
+    const recs = DB.getRecords(fid);
+    if (newItem.qty > 0) {
+      recs.push({ id: DB.uid(), itemId: newItem.id, itemName: name, type: 'in', qty: newItem.qty, note: '初始入库', userId: currentUser.id, userName: currentUser.nickname, price: newItem.price, createdAt: now });
+      DB.setRecords(fid, recs);
+    }
+    showToast('物品已添加', 'success');
+  }
+  
+  closeModal('modal-item');
+  updateAlertBadge();
+  if (currentPage === 'items') renderItems();
+  else if (currentPage === 'dashboard') renderDashboard();
+}
+
+function deleteItem(itemId) {
+  if (!confirm('确定删除该物品？相关记录将保留。')) return;
+  closeDetail(null);
+  const fid = currentFamily.id;
+  DB.setItems(fid, DB.getItems(fid).filter(i => i.id !== itemId));
+  showToast('物品已删除', 'success');
+  updateAlertBadge();
+  if (currentPage === 'items') renderItems();
+  else renderDashboard();
+}
+
+// ============================================================
+// ADD RECORD
+// ============================================================
+function openAddRecord(type, itemId) {
+  const fid = currentFamily.id;
+  const items = DB.getItems(fid);
+  const select = document.getElementById('rec-item-select');
+  select.innerHTML = items.map(i => `<option value="${i.id}" ${i.id===itemId?'selected':''}>${i.name}</option>`).join('');
+  if (!items.length) { showToast('请先添加物品', 'warn'); return; }
+  
+  document.getElementById('rec-type-select').value = type || 'in';
+  document.getElementById('rec-qty').value = 1;
+  document.getElementById('rec-note').value = '';
+  document.getElementById('rec-price').value = '';
+  updateRecordForm();
+  openModal('modal-record');
+}
+
+function updateRecordForm() {
+  const type = document.getElementById('rec-type-select').value;
+  const labels = { in: '入库数量', out: '出库数量', adjust: '调整为数量' };
+  document.getElementById('rec-qty-label').textContent = labels[type] || '数量';
+  document.getElementById('modal-record-title').textContent = type === 'in' ? '📥 入库记录' : type === 'out' ? '📤 出库记录' : '🔄 数量调整';
+  document.getElementById('rec-price-group').style.display = type === 'in' ? '' : 'none';
+}
+
+function adjustRecQty(delta) {
+  const input = document.getElementById('rec-qty');
+  input.value = Math.max(1, (parseInt(input.value) || 0) + delta);
+}
+
+function saveRecord() {
+  const fid = currentFamily.id;
+  const itemId = document.getElementById('rec-item-select').value;
+  const type = document.getElementById('rec-type-select').value;
+  const qty = parseInt(document.getElementById('rec-qty').value) || 0;
+  const note = document.getElementById('rec-note').value.trim();
+  const price = parseFloat(document.getElementById('rec-price').value) || 0;
+  if (!qty || qty <= 0) { showToast('请输入有效数量', 'warn'); return; }
+  
+  const items = DB.getItems(fid);
+  const idx = items.findIndex(i => i.id === itemId);
+  if (idx < 0) return;
+  
+  const before = items[idx].qty || 0;
+  if (type === 'in') items[idx].qty = before + qty;
+  else if (type === 'out') {
+    if (qty > before) { showToast('出库数量超过库存', 'danger'); return; }
+    items[idx].qty = before - qty;
+  } else if (type === 'adjust') {
+    items[idx].qty = qty;
+  }
+  if (price && type === 'in') items[idx].price = price;
+  
+  DB.setItems(fid, items);
+  
+  const recs = DB.getRecords(fid);
+  recs.push({ id: DB.uid(), itemId, itemName: items[idx].name, type, qty, note, price: type==='in'?price:0, userId: currentUser.id, userName: currentUser.nickname, createdAt: new Date().toISOString() });
+  DB.setRecords(fid, recs);
+  
+  closeModal('modal-record');
+  showToast(`操作成功`, 'success');
+  updateAlertBadge();
+  renderPage(currentPage);
+}
+
+// ============================================================
+// LOCATION
+// ============================================================
+function openAddLocation() { openModal('modal-location'); document.getElementById('loc-name-input').value = ''; }
+
+function saveLocation() {
+  const name = document.getElementById('loc-name-input').value.trim();
+  if (!name) { showToast('请填写位置名称', 'warn'); return; }
+  const icon = document.getElementById('loc-icon-input').value;
+  const fid = currentFamily.id;
+  const locs = DB.getLocations(fid);
+  locs.push({ id: DB.uid(), name, icon });
+  DB.setLocations(fid, locs);
+  closeModal('modal-location');
+  renderLocations();
+  showToast('位置已添加', 'success');
+}
+
+function fillLocSelect(selectId, selectedId) {
+  const fid = currentFamily.id;
+  const locs = DB.getLocations(fid);
+  document.getElementById(selectId).innerHTML = `<option value="">未指定位置</option>` + locs.map(l => `<option value="${l.id}" ${l.id===selectedId?'selected':''}>${l.icon} ${l.name}</option>`).join('');
+}
+
+// ============================================================
+// MEMBER
+// ============================================================
+function openAddMember() { openModal('modal-member'); document.getElementById('member-username-input').value = ''; }
+
+function saveMember() {
+  const username = document.getElementById('member-username-input').value.trim();
+  const role = document.getElementById('member-role-input').value;
+  if (!username) { showToast('请输入用户名', 'warn'); return; }
+  const users = DB.getUsers();
+  const user = users.find(u => u.username === username);
+  if (!user) { showToast('用户不存在', 'danger'); return; }
+  const fid = currentFamily.id;
+  const members = DB.getMembers(fid);
+  if (members.find(m => m.userId === user.id)) { showToast('该用户已是成员', 'warn'); return; }
+  members.push({ userId: user.id, role, joinedAt: new Date().toISOString() });
+  DB.setMembers(fid, members);
+  // Update user's familyId
+  const idx = users.findIndex(u => u.id === user.id);
+  if (idx >= 0) { users[idx].familyId = fid; DB.setUsers(users); }
+  closeModal('modal-member');
+  renderMembers();
+  showToast('成员已添加', 'success');
+}
+
+// ============================================================
+// MODAL HELPERS
+// ============================================================
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+});
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, type = '') {
+  const icons = { success: '✓', warn: '⚠', danger: '✕' };
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.innerHTML = `<span>${icons[type]||'ℹ'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity .3s'; setTimeout(() => toast.remove(), 300); }, 2800);
+}
+
+// ============================================================
+// KEYBOARD
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+    document.getElementById('detail-overlay').classList.remove('open');
+    closeSidebar();
+  }
+});
+
+// ============================================================
+// BOOT
+// ============================================================
+initDefaults();
+</script>
+</body>
+</html>
