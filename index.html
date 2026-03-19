@@ -1,0 +1,2459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>家居云仓 · 进销存管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1a1a2e;
+  --ink-light: #2d2d4a;
+  --paper: #f5f0e8;
+  --paper-warm: #ede8dc;
+  --paper-cool: #faf8f4;
+  --accent: #c0392b;
+  --accent-soft: #e74c3c;
+  --accent-pale: #fdecea;
+  --gold: #d4a017;
+  --gold-light: #f0c040;
+  --sage: #5a7a5a;
+  --sage-light: #7a9f7a;
+  --muted: #8a8a9a;
+  --border: rgba(26,26,46,0.12);
+  --shadow-sm: 0 2px 8px rgba(26,26,46,0.08);
+  --shadow-md: 0 4px 20px rgba(26,26,46,0.12);
+  --shadow-lg: 0 8px 40px rgba(26,26,46,0.18);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --serif: 'Noto Serif SC', serif;
+  --sans: 'Noto Sans SC', sans-serif;
+  --sidebar-w: 260px;
+  --header-h: 64px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: var(--sans); background: var(--paper); color: var(--ink); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideIn { from { transform:translateX(-100%); } to { transform:translateX(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.5; } }
+
+/* ══════════════════════════════════════
+   AUTH SCREEN
+══════════════════════════════════════ */
+#auth-screen {
+  display: flex;
+  min-height: 100vh;
+  background: var(--ink);
+  position: relative;
+  overflow: hidden;
+}
+#auth-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse 60% 50% at 20% 80%, rgba(192,57,43,0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 80% 20%, rgba(212,160,23,0.1) 0%, transparent 60%);
+  pointer-events: none;
+}
+.auth-deco {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  padding: 60px;
+  position: relative;
+}
+@media (min-width: 900px) { .auth-deco { display: flex; } }
+.auth-deco-title {
+  font-family: var(--serif);
+  font-size: 3.5rem;
+  color: var(--paper);
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+.auth-deco-title span { color: var(--gold-light); }
+.auth-deco-sub { color: rgba(245,240,232,0.5); font-size: 1rem; line-height: 1.8; max-width: 320px; }
+.auth-deco-items {
+  margin-top: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.auth-deco-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(245,240,232,0.7);
+  font-size: .9rem;
+}
+.auth-deco-item .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+}
+.auth-panel {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  background: var(--paper);
+  position: relative;
+}
+@media (min-width: 900px) {
+  .auth-panel {
+    border-radius: 24px 0 0 24px;
+    min-height: 100vh;
+    margin: 0 0 0 auto;
+  }
+}
+.auth-box { width: 100%; max-width: 360px; animation: fadeIn .4s ease; }
+.auth-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 40px;
+}
+.auth-logo-icon {
+  width: 40px; height: 40px; background: var(--ink);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+}
+.auth-logo-text {
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  color: var(--ink);
+  font-weight: 700;
+}
+.auth-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 28px;
+}
+.auth-tab {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  cursor: pointer;
+  font-size: .95rem;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all .2s;
+  font-weight: 500;
+}
+.auth-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.auth-form { display: none; flex-direction: column; gap: 16px; }
+.auth-form.active { display: flex; }
+.field-group { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: .8rem; font-weight: 500; color: var(--ink); letter-spacing: .05em; text-transform: uppercase; }
+.field-input {
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: white;
+  font-family: var(--sans);
+  font-size: .95rem;
+  color: var(--ink);
+  transition: border-color .2s, box-shadow .2s;
+  outline: none;
+  width: 100%;
+}
+.field-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(192,57,43,.1); }
+.btn-primary {
+  padding: 13px;
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+  margin-top: 4px;
+}
+.btn-primary:hover { background: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn-primary:active { transform: translateY(0); }
+.auth-hint { font-size: .8rem; color: var(--muted); text-align: center; margin-top: 8px; }
+.auth-error { font-size: .85rem; color: var(--accent); background: var(--accent-pale); padding: 10px 12px; border-radius: var(--radius-sm); display: none; }
+
+/* ══════════════════════════════════════
+   APP LAYOUT
+══════════════════════════════════════ */
+#app { display: none; height: 100vh; flex-direction: column; }
+#app.visible { display: flex; }
+
+/* HEADER */
+.app-header {
+  height: var(--header-h);
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-logo {
+  font-family: var(--serif);
+  color: var(--paper);
+  font-size: 1.1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.header-logo-icon { font-size: 1.2rem; }
+.header-spacer { flex: 1; }
+.header-family-badge {
+  background: rgba(255,255,255,.1);
+  color: rgba(245,240,232,.9);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: .8rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  font-size: .9rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+}
+.header-menu-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--paper);
+  font-size: 1.4rem;
+  cursor: pointer;
+  padding: 4px;
+}
+@media (max-width: 768px) { .header-menu-btn { display: flex; align-items: center; } }
+
+/* BODY */
+.app-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* SIDEBAR */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--paper-warm);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+  transition: transform .3s ease;
+}
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    bottom: 0;
+    z-index: 200;
+    transform: translateX(-100%);
+    width: 80vw;
+    max-width: 300px;
+    box-shadow: var(--shadow-lg);
+  }
+  .sidebar.open { transform: translateX(0); }
+}
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.4);
+  z-index: 199;
+  top: var(--header-h);
+}
+.sidebar-overlay.visible { display: block; }
+.sidebar-section { padding: 16px 12px 8px; }
+.sidebar-section-title {
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 0 8px;
+  margin-bottom: 4px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--ink-light);
+  font-size: .9rem;
+  transition: all .15s;
+  margin-bottom: 2px;
+  text-decoration: none;
+}
+.nav-item:hover { background: rgba(26,26,46,.06); }
+.nav-item.active { background: var(--ink); color: var(--paper); }
+.nav-item .nav-icon { font-size: 1rem; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-item .nav-badge {
+  margin-left: auto;
+  background: var(--accent);
+  color: white;
+  font-size: .7rem;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.nav-item.active .nav-badge { background: rgba(255,255,255,.25); }
+.sidebar-divider { height: 1px; background: var(--border); margin: 8px 12px; }
+
+/* MAIN */
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--paper-cool);
+}
+@media (max-width: 480px) { .main-content { padding: 16px; } }
+
+/* PAGE */
+.page { display: none; animation: fadeIn .3s ease; }
+.page.active { display: block; }
+
+/* ── PAGE HEADER ── */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.page-title { font-family: var(--serif); font-size: 1.6rem; color: var(--ink); }
+.page-subtitle { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+.btn-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--sans);
+  font-size: .9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.btn-add:hover { background: var(--accent-soft); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+
+/* ── STAT CARDS ── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.stat-card {
+  background: white;
+  border-radius: var(--radius);
+  padding: 20px;
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+  transition: transform .2s, box-shadow .2s;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.stat-card.blue::before { background: #3498db; }
+.stat-card.green::before { background: var(--sage); }
+.stat-card.red::before { background: var(--accent); }
+.stat-card.gold::before { background: var(--gold); }
+.stat-icon { font-size: 1.6rem; margin-bottom: 10px; }
+.stat-value { font-family: var(--serif); font-size: 1.8rem; font-weight: 700; color: var(--ink); }
+.stat-label { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+/* ── SEARCH / FILTER ── */
+.search-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.search-input-wrap {
+  flex: 1;
+  min-width: 180px;
+  position: relative;
+}
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: .9rem;
+}
+.search-input {
+  width: 100%;
+  padding: 10px 12px 10px 34px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: white;
+  font-family: var(--sans);
+  font-size: .9rem;
+  color: var(--ink);
+  outline: none;
+  transition: border-color .2s;
+}
+.search-input:focus { border-color: var(--accent); }
+.filter-select {
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: white;
+  font-family: var(--sans);
+  font-size: .9rem;
+  color: var(--ink);
+  outline: none;
+  cursor: pointer;
+}
+
+/* ── ITEM GRID ── */
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+@media (max-width: 480px) {
+  .item-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+}
+.item-card {
+  background: white;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+}
+.item-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: transparent; }
+.item-thumb {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  background: var(--paper-warm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+}
+.item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.item-info { padding: 12px; }
+.item-name { font-weight: 600; font-size: .9rem; color: var(--ink); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-meta { display: flex; align-items: center; justify-content: space-between; }
+.item-qty {
+  font-size: .8rem;
+  color: var(--muted);
+}
+.item-qty strong { color: var(--ink); font-size: 1rem; }
+.item-qty.low strong { color: var(--accent); }
+.item-location {
+  font-size: .7rem;
+  background: var(--paper-warm);
+  padding: 2px 7px;
+  border-radius: 10px;
+  color: var(--muted);
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-warn {
+  position: absolute;
+  top: 8px; right: 8px;
+  background: var(--accent);
+  color: white;
+  font-size: .65rem;
+  padding: 2px 6px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+.empty-icon { font-size: 3rem; margin-bottom: 16px; }
+.empty-title { font-family: var(--serif); font-size: 1.2rem; color: var(--ink-light); margin-bottom: 8px; }
+.empty-desc { font-size: .85rem; line-height: 1.6; }
+
+/* ── RECORDS TABLE ── */
+.table-wrap {
+  background: white;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th {
+  background: var(--paper-warm);
+  padding: 11px 14px;
+  text-align: left;
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 12px 14px;
+  font-size: .88rem;
+  color: var(--ink);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--paper-cool); }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 10px;
+  font-size: .75rem;
+  font-weight: 600;
+}
+.badge.in { background: #e8f5e9; color: #2e7d32; }
+.badge.out { background: #fff3e0; color: #e65100; }
+.badge.consume { background: #fce4ec; color: #c62828; }
+.mobile-scroll { overflow-x: auto; }
+
+/* ── CARDS ROW (LOCATION) ── */
+.location-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.location-chip {
+  background: white;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+}
+.location-chip.active { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.location-chip:hover:not(.active) { border-color: var(--accent); }
+.location-chip .lc-icon { font-size: 1.6rem; margin-bottom: 6px; }
+.location-chip .lc-name { font-size: .85rem; font-weight: 500; }
+.location-chip .lc-count { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+.location-chip.active .lc-count { color: rgba(245,240,232,.6); }
+
+/* ══════════════════════════════════════
+   MODAL
+══════════════════════════════════════ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(26,26,46,.6);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  backdrop-filter: blur(3px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--paper);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: fadeIn .25s ease;
+  position: relative;
+}
+.modal-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 1;
+}
+.modal-title { font-family: var(--serif); font-size: 1.2rem; }
+.modal-close {
+  background: none; border: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: var(--muted);
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: all .15s;
+}
+.modal-close:hover { background: var(--paper-warm); color: var(--ink); }
+.modal-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.btn-secondary {
+  padding: 9px 18px;
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--sans);
+  font-size: .9rem;
+  color: var(--ink);
+  cursor: pointer;
+  transition: all .15s;
+}
+.btn-secondary:hover { background: var(--paper-warm); }
+.btn-danger {
+  padding: 9px 18px;
+  background: var(--accent-pale);
+  border: 1.5px solid rgba(192,57,43,.2);
+  border-radius: var(--radius-sm);
+  font-family: var(--sans);
+  font-size: .9rem;
+  color: var(--accent);
+  cursor: pointer;
+  transition: all .15s;
+  font-weight: 500;
+}
+.btn-danger:hover { background: var(--accent); color: white; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 400px) { .form-row { grid-template-columns: 1fr; } }
+
+/* PHOTO UPLOAD */
+.photo-upload-area {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  aspect-ratio: 16/9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all .2s;
+  overflow: hidden;
+  position: relative;
+  background: var(--paper-warm);
+}
+.photo-upload-area:hover { border-color: var(--accent); background: var(--accent-pale); }
+.photo-upload-area img {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+.photo-upload-icon { font-size: 2rem; margin-bottom: 8px; color: var(--muted); }
+.photo-upload-text { font-size: .85rem; color: var(--muted); }
+.photo-upload-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity .2s;
+  color: white;
+  font-size: .9rem;
+}
+.photo-upload-area:hover .photo-upload-overlay { opacity: 1; }
+
+/* ── QTY CONTROL ── */
+.qty-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.qty-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: white;
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+  line-height: 1;
+}
+.qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+.qty-input {
+  width: 70px;
+  text-align: center;
+  padding: 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-family: var(--sans);
+  color: var(--ink);
+  outline: none;
+}
+.qty-input:focus { border-color: var(--accent); }
+
+/* ── ALERT CARD ── */
+.alert-list { display: flex; flex-direction: column; gap: 10px; }
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+}
+.alert-thumb {
+  width: 40px; height: 40px;
+  border-radius: 8px;
+  background: var(--paper-warm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.alert-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.alert-info { flex: 1; min-width: 0; }
+.alert-name { font-weight: 600; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert-desc { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+.alert-action {
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: .78rem;
+  cursor: pointer;
+  font-family: var(--sans);
+  white-space: nowrap;
+}
+
+/* ══════════════════════════════════════
+   ADMIN (PC ONLY)
+══════════════════════════════════════ */
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.admin-family-card {
+  background: white;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 20px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.admin-family-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.admin-family-header {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+}
+.admin-family-avatar {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.admin-family-name { font-family: var(--serif); font-size: 1.1rem; }
+.admin-family-meta { font-size: .78rem; color: var(--muted); }
+.admin-family-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.admin-stat {
+  background: var(--paper-warm);
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+}
+.admin-stat-val { font-weight: 700; font-size: 1.1rem; color: var(--ink); }
+.admin-stat-key { font-size: .7rem; color: var(--muted); margin-top: 2px; }
+.admin-only { display: none; }
+
+/* ── TOAST ── */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  font-size: .88rem;
+  animation: fadeIn .3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: var(--shadow-lg);
+  max-width: 280px;
+}
+.toast.success { border-left: 3px solid var(--sage); }
+.toast.error { border-left: 3px solid var(--accent); }
+.toast.info { border-left: 3px solid var(--gold); }
+
+/* ── USER DROPDOWN ── */
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+  min-width: 200px;
+  z-index: 999;
+  overflow: hidden;
+  animation: fadeIn .2s ease;
+}
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  cursor: pointer;
+  font-size: .88rem;
+  color: var(--ink);
+  transition: background .15s;
+}
+.dropdown-item:hover { background: var(--paper-warm); }
+.dropdown-item.danger { color: var(--accent); }
+.dropdown-divider { height: 1px; background: var(--border); }
+.dropdown-header { padding: 12px 16px 8px; font-size: .75rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+
+/* ── PROGRESS BAR ── */
+.progress-bar { height: 6px; background: var(--paper-warm); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; background: var(--sage); transition: width .3s; }
+.progress-fill.warn { background: var(--gold); }
+.progress-fill.danger { background: var(--accent); }
+
+/* ── DETAIL VIEW ── */
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+@media (max-width: 400px) { .detail-grid { grid-template-columns: 1fr; } }
+.detail-item { background: var(--paper-warm); border-radius: 8px; padding: 12px; }
+.detail-key { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.detail-val { font-size: .95rem; font-weight: 600; color: var(--ink); }
+
+/* ── RECORD TYPE SELECTOR ── */
+.type-selector { display: flex; gap: 8px; }
+.type-btn {
+  flex: 1;
+  padding: 9px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: white;
+  cursor: pointer;
+  text-align: center;
+  font-size: .85rem;
+  font-family: var(--sans);
+  color: var(--muted);
+  transition: all .15s;
+}
+.type-btn.active.in { border-color: var(--sage); background: #e8f5e9; color: #2e7d32; }
+.type-btn.active.out { border-color: #e65100; background: #fff3e0; color: #e65100; }
+.type-btn.active.consume { border-color: var(--accent); background: var(--accent-pale); color: var(--accent); }
+
+/* ── CHART SIMPLE ── */
+.mini-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 60px;
+  padding: 0 4px;
+}
+.mini-bar {
+  flex: 1;
+  background: var(--ink);
+  border-radius: 3px 3px 0 0;
+  opacity: .15;
+  transition: height .4s;
+  min-height: 4px;
+}
+.mini-bar.highlight { opacity: 1; background: var(--accent); }
+
+/* scroll lock */
+body.no-scroll { overflow: hidden; }
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH SCREEN ══ -->
+<div id="auth-screen">
+  <div class="auth-deco">
+    <div class="auth-deco-title">家居云仓<br><span>智慧管理</span></div>
+    <div class="auth-deco-sub">为每个家庭提供专属的物品进销存管理，随时掌握家中每件物品的状态。</div>
+    <div class="auth-deco-items">
+      <div class="auth-deco-item"><div class="dot"></div>多家庭独立账户，数据互不干扰</div>
+      <div class="auth-deco-item"><div class="dot"></div>拍照记录物品，一目了然</div>
+      <div class="auth-deco-item"><div class="dot"></div>位置管理，快速定位家中物品</div>
+      <div class="auth-deco-item"><div class="dot"></div>低库存预警，不再遗忘补货</div>
+      <div class="auth-deco-item"><div class="dot"></div>进出库记录，收支一清二楚</div>
+    </div>
+  </div>
+  <div class="auth-panel">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">🏠</div>
+        <div class="auth-logo-text">家居云仓</div>
+      </div>
+      <div class="auth-tabs">
+        <div class="auth-tab active" data-tab="login">登录</div>
+        <div class="auth-tab" data-tab="register">注册</div>
+      </div>
+      <!-- Login -->
+      <div class="auth-form active" id="form-login">
+        <div class="auth-error" id="login-error"></div>
+        <div class="field-group">
+          <div class="field-label">用户名</div>
+          <input class="field-input" id="login-username" type="text" placeholder="请输入用户名">
+        </div>
+        <div class="field-group">
+          <div class="field-label">密码</div>
+          <input class="field-input" id="login-password" type="password" placeholder="请输入密码">
+        </div>
+        <button class="btn-primary" onclick="doLogin()">登录账户</button>
+        <div class="auth-hint">演示账号：admin / 123456（管理员）</div>
+      </div>
+      <!-- Register -->
+      <div class="auth-form" id="form-register">
+        <div class="auth-error" id="reg-error"></div>
+        <div class="field-group">
+          <div class="field-label">家庭名称</div>
+          <input class="field-input" id="reg-family" type="text" placeholder="如：王氏家庭">
+        </div>
+        <div class="field-group">
+          <div class="field-label">用户名</div>
+          <input class="field-input" id="reg-username" type="text" placeholder="设置登录用户名">
+        </div>
+        <div class="field-group">
+          <div class="field-label">密码</div>
+          <input class="field-input" id="reg-password" type="password" placeholder="至少6位">
+        </div>
+        <div class="field-group">
+          <div class="field-label">确认密码</div>
+          <input class="field-input" id="reg-confirm" type="password" placeholder="再次输入密码">
+        </div>
+        <button class="btn-primary" onclick="doRegister()">创建家庭账户</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+  <!-- Header -->
+  <div class="app-header">
+    <button class="header-menu-btn" onclick="toggleSidebar()">☰</button>
+    <div class="header-logo"><span class="header-logo-icon">🏠</span>家居云仓</div>
+    <div class="header-spacer"></div>
+    <div class="header-family-badge" id="header-family-badge">🏡 &nbsp;<span id="header-family-name"></span></div>
+    <div class="header-avatar" id="header-avatar" onclick="toggleUserMenu()">A
+      <div class="user-dropdown" id="user-dropdown" style="display:none">
+        <div class="dropdown-header" id="dd-username"></div>
+        <div class="dropdown-item" onclick="navTo('settings')">⚙️ &nbsp;个人设置</div>
+        <div class="dropdown-item admin-only" id="dd-admin-btn" onclick="navTo('admin')">🛡️ &nbsp;管理后台</div>
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-item danger" onclick="doLogout()">🚪 &nbsp;退出登录</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-body">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">主菜单</div>
+        <div class="nav-item active" onclick="navTo('dashboard')"><span class="nav-icon">📊</span>总览看板</div>
+        <div class="nav-item" onclick="navTo('items')"><span class="nav-icon">📦</span>物品管理 <span class="nav-badge" id="nav-badge-items">0</span></div>
+        <div class="nav-item" onclick="navTo('locations')"><span class="nav-icon">📍</span>位置管理</div>
+        <div class="nav-item" onclick="navTo('records')"><span class="nav-icon">📋</span>进出库记录</div>
+        <div class="nav-item" onclick="navTo('alerts')"><span class="nav-icon">🔔</span>库存预警 <span class="nav-badge" id="nav-badge-alerts" style="background:var(--accent)">0</span></div>
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">其他</div>
+        <div class="nav-item" onclick="navTo('categories')"><span class="nav-icon">🏷️</span>分类管理</div>
+        <div class="nav-item" onclick="navTo('settings')"><span class="nav-icon">⚙️</span>设置</div>
+        <div class="nav-item admin-only" id="sidebar-admin-btn" onclick="navTo('admin')"><span class="nav-icon">🛡️</span>管理后台</div>
+      </div>
+    </div>
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+    <!-- Main Content -->
+    <div class="main-content" id="main-content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <div class="page-title">总览看板</div>
+            <div class="page-subtitle" id="dash-welcome">欢迎回来！</div>
+          </div>
+          <button class="btn-add" onclick="openAddItem()">＋ 添加物品</button>
+        </div>
+        <div class="stat-grid" id="dash-stats"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px" id="dash-grid">
+          <div style="background:white;border-radius:var(--radius);border:1px solid var(--border);padding:20px">
+            <div style="font-weight:600;margin-bottom:16px;font-size:.9rem">⚠️ 低库存预警</div>
+            <div id="dash-low-list"></div>
+          </div>
+          <div style="background:white;border-radius:var(--radius);border:1px solid var(--border);padding:20px">
+            <div style="font-weight:600;margin-bottom:16px;font-size:.9rem">🕐 最近记录</div>
+            <div id="dash-recent-list"></div>
+          </div>
+        </div>
+        <style>
+          @media(max-width:600px){#dash-grid{grid-template-columns:1fr!important}}
+        </style>
+      </div>
+
+      <!-- ── ITEMS ── -->
+      <div class="page" id="page-items">
+        <div class="page-header">
+          <div>
+            <div class="page-title">物品管理</div>
+            <div class="page-subtitle">管理家中所有物品</div>
+          </div>
+          <button class="btn-add" onclick="openAddItem()">＋ 添加物品</button>
+        </div>
+        <div class="search-bar">
+          <div class="search-input-wrap">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" id="item-search" placeholder="搜索物品名称..." oninput="renderItems()">
+          </div>
+          <select class="filter-select" id="item-filter-cat" onchange="renderItems()">
+            <option value="">全部分类</option>
+          </select>
+          <select class="filter-select" id="item-filter-loc" onchange="renderItems()">
+            <option value="">全部位置</option>
+          </select>
+        </div>
+        <div class="item-grid" id="item-grid"></div>
+      </div>
+
+      <!-- ── LOCATIONS ── -->
+      <div class="page" id="page-locations">
+        <div class="page-header">
+          <div>
+            <div class="page-title">位置管理</div>
+            <div class="page-subtitle">按位置查看物品分布</div>
+          </div>
+          <button class="btn-add" onclick="openAddLocation()">＋ 添加位置</button>
+        </div>
+        <div class="location-grid" id="location-grid"></div>
+        <div id="location-items"></div>
+      </div>
+
+      <!-- ── RECORDS ── -->
+      <div class="page" id="page-records">
+        <div class="page-header">
+          <div>
+            <div class="page-title">进出库记录</div>
+            <div class="page-subtitle">物品流转历史</div>
+          </div>
+          <button class="btn-add" onclick="openAddRecord()">＋ 新建记录</button>
+        </div>
+        <div class="search-bar">
+          <select class="filter-select" id="rec-filter-type" onchange="renderRecords()">
+            <option value="">全部类型</option>
+            <option value="in">入库</option>
+            <option value="out">出库</option>
+            <option value="consume">消耗</option>
+          </select>
+          <select class="filter-select" id="rec-filter-item" onchange="renderRecords()">
+            <option value="">全部物品</option>
+          </select>
+        </div>
+        <div class="mobile-scroll">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>物品</th>
+                  <th>类型</th>
+                  <th>数量</th>
+                  <th>备注</th>
+                  <th>时间</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="records-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ALERTS ── -->
+      <div class="page" id="page-alerts">
+        <div class="page-header">
+          <div>
+            <div class="page-title">库存预警</div>
+            <div class="page-subtitle">需要关注的物品</div>
+          </div>
+        </div>
+        <div class="alert-list" id="alert-list"></div>
+      </div>
+
+      <!-- ── CATEGORIES ── -->
+      <div class="page" id="page-categories">
+        <div class="page-header">
+          <div>
+            <div class="page-title">分类管理</div>
+            <div class="page-subtitle">自定义物品分类</div>
+          </div>
+          <button class="btn-add" onclick="openAddCategory()">＋ 添加分类</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px" id="cat-grid"></div>
+      </div>
+
+      <!-- ── SETTINGS ── -->
+      <div class="page" id="page-settings">
+        <div class="page-header">
+          <div><div class="page-title">个人设置</div></div>
+        </div>
+        <div style="max-width:480px;display:flex;flex-direction:column;gap:16px">
+          <div style="background:white;border-radius:var(--radius);border:1px solid var(--border);padding:24px">
+            <div style="font-weight:600;margin-bottom:16px">家庭信息</div>
+            <div class="field-group" style="margin-bottom:14px">
+              <div class="field-label">家庭名称</div>
+              <input class="field-input" id="set-family-name" type="text">
+            </div>
+            <div class="field-group" style="margin-bottom:14px">
+              <div class="field-label">低库存阈值（默认）</div>
+              <input class="field-input" id="set-low-threshold" type="number" min="1">
+            </div>
+            <button class="btn-primary" onclick="saveSettings()" style="width:100%">保存设置</button>
+          </div>
+          <div style="background:white;border-radius:var(--radius);border:1px solid var(--border);padding:24px">
+            <div style="font-weight:600;margin-bottom:16px">修改密码</div>
+            <div class="field-group" style="margin-bottom:14px">
+              <div class="field-label">当前密码</div>
+              <input class="field-input" id="set-old-pwd" type="password">
+            </div>
+            <div class="field-group" style="margin-bottom:14px">
+              <div class="field-label">新密码</div>
+              <input class="field-input" id="set-new-pwd" type="password">
+            </div>
+            <button class="btn-primary" onclick="changePwd()" style="width:100%">更新密码</button>
+          </div>
+          <div style="background:var(--accent-pale);border-radius:var(--radius);border:1px solid rgba(192,57,43,.2);padding:24px">
+            <div style="font-weight:600;margin-bottom:8px;color:var(--accent)">危险区域</div>
+            <div style="font-size:.85rem;color:var(--muted);margin-bottom:14px">清空所有数据，此操作不可恢复</div>
+            <button class="btn-danger" onclick="clearData()">清空家庭数据</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ADMIN ── -->
+      <div class="page" id="page-admin">
+        <div class="page-header">
+          <div>
+            <div class="page-title">管理后台</div>
+            <div class="page-subtitle">查看所有家庭数据</div>
+          </div>
+        </div>
+        <div class="stat-grid" id="admin-stats"></div>
+        <div style="margin-bottom:16px;font-weight:600;font-size:.9rem">所有家庭</div>
+        <div class="admin-grid" id="admin-families"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+
+<!-- Add/Edit Item -->
+<div class="modal-overlay" id="modal-item">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-item-title">添加物品</div>
+      <button class="modal-close" onclick="closeModal('modal-item')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Photo -->
+      <div class="field-group">
+        <div class="field-label">物品照片</div>
+        <div class="photo-upload-area" onclick="triggerPhoto()" id="photo-area">
+          <div class="photo-upload-icon">📷</div>
+          <div class="photo-upload-text">点击拍照或选择图片</div>
+          <div class="photo-upload-overlay">更换图片</div>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(this)">
+      </div>
+      <div class="form-row">
+        <div class="field-group">
+          <div class="field-label">物品名称 *</div>
+          <input class="field-input" id="item-name-input" type="text" placeholder="如：大米">
+        </div>
+        <div class="field-group">
+          <div class="field-label">分类</div>
+          <select class="field-input" id="item-cat-input">
+            <option value="">请选择</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field-group">
+          <div class="field-label">当前数量 *</div>
+          <div class="qty-control">
+            <button class="qty-btn" onclick="adjQty(-1)">−</button>
+            <input class="qty-input" id="item-qty-input" type="number" value="1" min="0">
+            <button class="qty-btn" onclick="adjQty(1)">＋</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">单位</div>
+          <input class="field-input" id="item-unit-input" type="text" placeholder="如：袋、个、瓶">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field-group">
+          <div class="field-label">存放位置</div>
+          <select class="field-input" id="item-loc-input">
+            <option value="">请选择</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <div class="field-label">低库存预警值</div>
+          <input class="field-input" id="item-threshold-input" type="number" min="0" placeholder="默认3">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field-group">
+          <div class="field-label">购买价格（元）</div>
+          <input class="field-input" id="item-price-input" type="number" min="0" step="0.01" placeholder="可选">
+        </div>
+        <div class="field-group">
+          <div class="field-label">过期日期</div>
+          <input class="field-input" id="item-expire-input" type="date">
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">备注</div>
+        <input class="field-input" id="item-note-input" type="text" placeholder="可选备注">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-danger" id="btn-delete-item" onclick="deleteCurrentItem()" style="margin-right:auto;display:none">删除</button>
+      <button class="btn-secondary" onclick="closeModal('modal-item')">取消</button>
+      <button class="btn-primary" onclick="saveItem()" style="padding:9px 24px">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Item Detail -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="detail-title"></div>
+      <button class="modal-close" onclick="closeModal('modal-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="openRecordFor(currentDetailId)">📋 记录</button>
+      <button class="btn-secondary" onclick="editItem(currentDetailId);closeModal('modal-detail')">✏️ 编辑</button>
+      <button class="btn-primary" onclick="closeModal('modal-detail')" style="padding:9px 20px">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Record -->
+<div class="modal-overlay" id="modal-record">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">新建进出库记录</div>
+      <button class="modal-close" onclick="closeModal('modal-record')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <div class="field-label">类型</div>
+        <div class="type-selector">
+          <button class="type-btn active in" data-type="in" onclick="selectRecordType('in')">📥 入库</button>
+          <button class="type-btn out" data-type="out" onclick="selectRecordType('out')">📤 出库</button>
+          <button class="type-btn consume" data-type="consume" onclick="selectRecordType('consume')">🔥 消耗</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">物品 *</div>
+        <select class="field-input" id="rec-item-select"></select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">数量 *</div>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="adjRecQty(-1)">−</button>
+          <input class="qty-input" id="rec-qty-input" type="number" value="1" min="1">
+          <button class="qty-btn" onclick="adjRecQty(1)">＋</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">备注</div>
+        <input class="field-input" id="rec-note-input" type="text" placeholder="可选">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-record')">取消</button>
+      <button class="btn-primary" onclick="saveRecord()" style="padding:9px 24px">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Location -->
+<div class="modal-overlay" id="modal-location">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title">添加位置</div>
+      <button class="modal-close" onclick="closeModal('modal-location')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <div class="field-label">位置名称 *</div>
+        <input class="field-input" id="loc-name-input" type="text" placeholder="如：厨房、客厅、主卧">
+      </div>
+      <div class="field-group">
+        <div class="field-label">图标</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px" id="loc-icon-picker">
+          🏠🛋️🍳🛁🛏️📚🚗🌿📦🧊🪴🔧
+        </div>
+        <input class="field-input" id="loc-icon-input" type="text" placeholder="或输入任意 emoji" style="margin-top:8px">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-location')">取消</button>
+      <button class="btn-primary" onclick="saveLocation()" style="padding:9px 24px">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Category -->
+<div class="modal-overlay" id="modal-category">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title">添加分类</div>
+      <button class="modal-close" onclick="closeModal('modal-category')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <div class="field-label">分类名称 *</div>
+        <input class="field-input" id="cat-name-input" type="text" placeholder="如：食品、日用品、药品">
+      </div>
+      <div class="field-group">
+        <div class="field-label">图标</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px" id="cat-icon-picker">
+          🍎🧴💊🔌🧹📝🪑🎮👕🌾🧃🧺
+        </div>
+        <input class="field-input" id="cat-icon-input" type="text" placeholder="或输入任意 emoji" style="margin-top:8px">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-category')">取消</button>
+      <button class="btn-primary" onclick="saveCategory()" style="padding:9px 24px">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ══════════════════════════════════════
+//  DATA LAYER
+// ══════════════════════════════════════
+const LS = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
+  remove: k => localStorage.removeItem(k)
+};
+
+const KEY_USERS = 'hcy_users';
+const KEY_SESSION = 'hcy_session';
+const KEY_DATA = uid => `hcy_data_${uid}`;
+
+function getUsers() { return LS.get(KEY_USERS) || {}; }
+function saveUsers(u) { LS.set(KEY_USERS, u); }
+function getSession() { return LS.get(KEY_SESSION); }
+function setSession(uid) { LS.set(KEY_SESSION, uid); }
+
+function getData() {
+  const d = LS.get(KEY_DATA(currentUser.uid));
+  return d || defaultData();
+}
+function saveData(d) { LS.set(KEY_DATA(currentUser.uid), d); }
+
+function defaultData() {
+  return {
+    items: [],
+    records: [],
+    locations: [
+      { id: uid(), name: '厨房', icon: '🍳' },
+      { id: uid(), name: '客厅', icon: '🛋️' },
+      { id: uid(), name: '主卧', icon: '🛏️' },
+      { id: uid(), name: '储藏室', icon: '📦' },
+    ],
+    categories: [
+      { id: uid(), name: '食品', icon: '🍎' },
+      { id: uid(), name: '日用品', icon: '🧴' },
+      { id: uid(), name: '药品', icon: '💊' },
+      { id: uid(), name: '电子', icon: '🔌' },
+    ],
+    settings: { lowThreshold: 3 }
+  };
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+// ══════════════════════════════════════
+//  INIT ADMIN
+// ══════════════════════════════════════
+function initAdmin() {
+  const users = getUsers();
+  if (!users['admin']) {
+    users['admin'] = {
+      uid: 'admin',
+      username: 'admin',
+      password: '123456',
+      familyName: '管理员家庭',
+      role: 'admin',
+      createdAt: Date.now()
+    };
+    saveUsers(users);
+  }
+}
+
+// ══════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════
+let currentUser = null;
+
+function doLogin() {
+  const u = document.getElementById('login-username').value.trim();
+  const p = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+  err.style.display = 'none';
+  if (!u || !p) { showErr(err, '请填写用户名和密码'); return; }
+  const users = getUsers();
+  const user = users[u];
+  if (!user || user.password !== p) { showErr(err, '用户名或密码错误'); return; }
+  setSession(u);
+  currentUser = user;
+  enterApp();
+}
+
+function doRegister() {
+  const family = document.getElementById('reg-family').value.trim();
+  const u = document.getElementById('reg-username').value.trim();
+  const p = document.getElementById('reg-password').value;
+  const c = document.getElementById('reg-confirm').value;
+  const err = document.getElementById('reg-error');
+  err.style.display = 'none';
+  if (!family || !u || !p) { showErr(err, '请填写完整信息'); return; }
+  if (p.length < 6) { showErr(err, '密码至少6位'); return; }
+  if (p !== c) { showErr(err, '两次密码不一致'); return; }
+  const users = getUsers();
+  if (users[u]) { showErr(err, '用户名已存在'); return; }
+  users[u] = { uid: u, username: u, password: p, familyName: family, role: 'user', createdAt: Date.now() };
+  saveUsers(users);
+  setSession(u);
+  currentUser = users[u];
+  enterApp();
+}
+
+function doLogout() {
+  LS.remove(KEY_SESSION);
+  currentUser = null;
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('user-dropdown').style.display = 'none';
+  toast('已退出登录', 'info');
+}
+
+function showErr(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+
+function enterApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  const app = document.getElementById('app');
+  app.style.display = 'flex';
+  app.classList.add('visible');
+  // Admin UI
+  const isAdmin = currentUser.role === 'admin';
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.style.display = isAdmin ? 'flex' : 'none';
+  });
+  // Header
+  document.getElementById('header-family-name').textContent = currentUser.familyName;
+  document.getElementById('header-avatar').textContent = currentUser.familyName[0] || 'U';
+  document.getElementById('dd-username').textContent = `${currentUser.username} · ${currentUser.familyName}`;
+  // Settings
+  const d = getData();
+  document.getElementById('set-family-name').value = currentUser.familyName;
+  document.getElementById('set-low-threshold').value = d.settings?.lowThreshold ?? 3;
+  navTo('dashboard');
+}
+
+// ══════════════════════════════════════
+//  NAV
+// ══════════════════════════════════════
+let currentPage = 'dashboard';
+
+function navTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.includes(pageNames[page])) n.classList.add('active');
+  });
+  currentPage = page;
+  closeSidebar();
+  renderPage(page);
+}
+
+const pageNames = {
+  dashboard:'总览看板', items:'物品管理', locations:'位置管理',
+  records:'进出库记录', alerts:'库存预警', categories:'分类管理',
+  settings:'设置', admin:'管理后台'
+};
+
+function renderPage(p) {
+  if (p === 'dashboard') renderDashboard();
+  else if (p === 'items') { renderItems(); populateItemFilters(); }
+  else if (p === 'locations') renderLocations();
+  else if (p === 'records') { renderRecords(); populateRecordFilters(); }
+  else if (p === 'alerts') renderAlerts();
+  else if (p === 'categories') renderCategories();
+  else if (p === 'settings') {
+    const d = getData();
+    document.getElementById('set-family-name').value = currentUser.familyName;
+    document.getElementById('set-low-threshold').value = d.settings?.lowThreshold ?? 3;
+  }
+  else if (p === 'admin') renderAdmin();
+}
+
+// ══════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════
+function renderDashboard() {
+  const d = getData();
+  const threshold = d.settings?.lowThreshold ?? 3;
+  const low = d.items.filter(i => i.qty <= threshold && i.qty > 0);
+  const out = d.items.filter(i => i.qty === 0);
+  const expireSoon = d.items.filter(i => {
+    if (!i.expire) return false;
+    const diff = (new Date(i.expire) - Date.now()) / 86400000;
+    return diff >= 0 && diff <= 7;
+  });
+
+  document.getElementById('dash-welcome').textContent =
+    `${getGreeting()}，${currentUser.familyName}！共管理 ${d.items.length} 件物品。`;
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card blue"><div class="stat-icon">📦</div><div class="stat-value">${d.items.length}</div><div class="stat-label">物品总数</div></div>
+    <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-value">${low.length + out.length}</div><div class="stat-label">库存预警</div></div>
+    <div class="stat-card green"><div class="stat-icon">📋</div><div class="stat-value">${d.records.length}</div><div class="stat-label">操作记录</div></div>
+    <div class="stat-card gold"><div class="stat-icon">📅</div><div class="stat-value">${expireSoon.length}</div><div class="stat-label">即将过期</div></div>
+  `;
+
+  // Low stock
+  const lowEl = document.getElementById('dash-low-list');
+  const lowAll = [...out, ...low].slice(0, 5);
+  if (lowAll.length === 0) {
+    lowEl.innerHTML = '<div style="color:var(--muted);font-size:.85rem;text-align:center;padding:20px 0">暂无预警物品 ✅</div>';
+  } else {
+    lowEl.innerHTML = lowAll.map(i => `
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div class="alert-thumb">${i.photo ? `<img src="${i.photo}">` : '📦'}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${i.name}</div>
+          <div style="font-size:.75rem;color:var(--accent)">${i.qty === 0 ? '已用完' : `仅剩 ${i.qty}${i.unit||''}`}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Recent records
+  const recEl = document.getElementById('dash-recent-list');
+  const recents = [...d.records].sort((a,b) => b.ts - a.ts).slice(0, 5);
+  if (recents.length === 0) {
+    recEl.innerHTML = '<div style="color:var(--muted);font-size:.85rem;text-align:center;padding:20px 0">暂无记录</div>';
+  } else {
+    recEl.innerHTML = recents.map(r => {
+      const item = d.items.find(i => i.id === r.itemId);
+      return `
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <span class="badge ${r.type}">${r.type==='in'?'入库':r.type==='out'?'出库':'消耗'}</span>
+          <span style="flex:1;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item?.name||'未知物品'}</span>
+          <span style="font-size:.75rem;color:var(--muted)">${formatRelTime(r.ts)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // update badges
+  document.getElementById('nav-badge-items').textContent = d.items.length;
+  document.getElementById('nav-badge-alerts').textContent = low.length + out.length;
+}
+
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 6) return '深夜好';
+  if (h < 12) return '早上好';
+  if (h < 14) return '中午好';
+  if (h < 18) return '下午好';
+  return '晚上好';
+}
+
+// ══════════════════════════════════════
+//  ITEMS
+// ══════════════════════════════════════
+let editingItemId = null;
+let currentPhoto = null;
+
+function renderItems() {
+  const d = getData();
+  const search = document.getElementById('item-search')?.value.toLowerCase() || '';
+  const catFilter = document.getElementById('item-filter-cat')?.value || '';
+  const locFilter = document.getElementById('item-filter-loc')?.value || '';
+  const threshold = d.settings?.lowThreshold ?? 3;
+
+  let items = d.items;
+  if (search) items = items.filter(i => i.name.toLowerCase().includes(search));
+  if (catFilter) items = items.filter(i => i.catId === catFilter);
+  if (locFilter) items = items.filter(i => i.locId === locFilter);
+
+  const grid = document.getElementById('item-grid');
+  if (items.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">📦</div>
+      <div class="empty-title">暂无物品</div>
+      <div class="empty-desc">点击「添加物品」开始记录家中物品</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = items.map(i => {
+    const cat = d.categories.find(c => c.id === i.catId);
+    const loc = d.locations.find(l => l.id === i.locId);
+    const isLow = i.qty <= threshold;
+    const isOut = i.qty === 0;
+    return `
+      <div class="item-card" onclick="showItemDetail('${i.id}')">
+        ${isOut ? '<div class="item-warn">已用完</div>' : isLow ? '<div class="item-warn">低库存</div>' : ''}
+        <div class="item-thumb">
+          ${i.photo ? `<img src="${i.photo}" loading="lazy">` : (cat?.icon || '📦')}
+        </div>
+        <div class="item-info">
+          <div class="item-name">${i.name}</div>
+          <div class="item-meta">
+            <div class="item-qty ${isLow?'low':''}">× <strong>${i.qty}</strong>${i.unit||''}</div>
+            ${loc ? `<div class="item-location">${loc.icon||'📍'} ${loc.name}</div>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function populateItemFilters() {
+  const d = getData();
+  const catSel = document.getElementById('item-filter-cat');
+  const locSel = document.getElementById('item-filter-loc');
+  const prevCat = catSel.value, prevLoc = locSel.value;
+  catSel.innerHTML = '<option value="">全部分类</option>' + d.categories.map(c => `<option value="${c.id}">${c.icon||''} ${c.name}</option>`).join('');
+  locSel.innerHTML = '<option value="">全部位置</option>' + d.locations.map(l => `<option value="${l.id}">${l.icon||''} ${l.name}</option>`).join('');
+  catSel.value = prevCat;
+  locSel.value = prevLoc;
+}
+
+function openAddItem() {
+  editingItemId = null;
+  currentPhoto = null;
+  document.getElementById('modal-item-title').textContent = '添加物品';
+  document.getElementById('btn-delete-item').style.display = 'none';
+  document.getElementById('item-name-input').value = '';
+  document.getElementById('item-qty-input').value = 1;
+  document.getElementById('item-unit-input').value = '';
+  document.getElementById('item-note-input').value = '';
+  document.getElementById('item-price-input').value = '';
+  document.getElementById('item-expire-input').value = '';
+  document.getElementById('item-threshold-input').value = '';
+  const photoArea = document.getElementById('photo-area');
+  photoArea.innerHTML = `<div class="photo-upload-icon">📷</div><div class="photo-upload-text">点击拍照或选择图片</div><div class="photo-upload-overlay">更换图片</div>`;
+  populateSelects();
+  openModal('modal-item');
+}
+
+function editItem(id) {
+  const d = getData();
+  const item = d.items.find(i => i.id === id);
+  if (!item) return;
+  editingItemId = id;
+  currentPhoto = item.photo || null;
+  document.getElementById('modal-item-title').textContent = '编辑物品';
+  document.getElementById('btn-delete-item').style.display = 'block';
+  document.getElementById('item-name-input').value = item.name;
+  document.getElementById('item-qty-input').value = item.qty;
+  document.getElementById('item-unit-input').value = item.unit || '';
+  document.getElementById('item-note-input').value = item.note || '';
+  document.getElementById('item-price-input').value = item.price || '';
+  document.getElementById('item-expire-input').value = item.expire || '';
+  document.getElementById('item-threshold-input').value = item.threshold ?? '';
+  const photoArea = document.getElementById('photo-area');
+  if (item.photo) {
+    photoArea.innerHTML = `<img src="${item.photo}"><div class="photo-upload-overlay">更换图片</div>`;
+  } else {
+    photoArea.innerHTML = `<div class="photo-upload-icon">📷</div><div class="photo-upload-text">点击拍照或选择图片</div><div class="photo-upload-overlay">更换图片</div>`;
+  }
+  populateSelects(item.catId, item.locId);
+  openModal('modal-item');
+}
+
+function populateSelects(selCat='', selLoc='') {
+  const d = getData();
+  document.getElementById('item-cat-input').innerHTML =
+    '<option value="">请选择</option>' + d.categories.map(c => `<option value="${c.id}" ${c.id===selCat?'selected':''}>${c.icon||''} ${c.name}</option>`).join('');
+  document.getElementById('item-loc-input').innerHTML =
+    '<option value="">请选择</option>' + d.locations.map(l => `<option value="${l.id}" ${l.id===selLoc?'selected':''}>${l.icon||''} ${l.name}</option>`).join('');
+}
+
+function saveItem() {
+  const name = document.getElementById('item-name-input').value.trim();
+  const qty = parseInt(document.getElementById('item-qty-input').value) || 0;
+  if (!name) { toast('请填写物品名称', 'error'); return; }
+  const d = getData();
+  const now = Date.now();
+  const item = {
+    name,
+    qty,
+    unit: document.getElementById('item-unit-input').value.trim(),
+    catId: document.getElementById('item-cat-input').value,
+    locId: document.getElementById('item-loc-input').value,
+    note: document.getElementById('item-note-input').value.trim(),
+    price: parseFloat(document.getElementById('item-price-input').value) || null,
+    expire: document.getElementById('item-expire-input').value || null,
+    threshold: parseInt(document.getElementById('item-threshold-input').value) || null,
+    photo: currentPhoto,
+  };
+  if (editingItemId) {
+    const idx = d.items.findIndex(i => i.id === editingItemId);
+    if (idx >= 0) { item.id = editingItemId; item.createdAt = d.items[idx].createdAt; item.updatedAt = now; d.items[idx] = item; }
+  } else {
+    item.id = uid(); item.createdAt = now; item.updatedAt = now;
+    d.items.push(item);
+    // Auto-record as "in" when adding new item
+    if (qty > 0) {
+      d.records.push({ id: uid(), itemId: item.id, type: 'in', qty, note: '初始入库', ts: now });
+    }
+  }
+  saveData(d);
+  closeModal('modal-item');
+  renderPage(currentPage);
+  toast(editingItemId ? '物品已更新' : '物品已添加', 'success');
+}
+
+function deleteCurrentItem() {
+  if (!confirm('确定删除此物品？相关记录也将保留。')) return;
+  const d = getData();
+  d.items = d.items.filter(i => i.id !== editingItemId);
+  saveData(d);
+  closeModal('modal-item');
+  renderPage(currentPage);
+  toast('物品已删除', 'info');
+}
+
+function adjQty(n) {
+  const el = document.getElementById('item-qty-input');
+  el.value = Math.max(0, (parseInt(el.value)||0) + n);
+}
+
+function triggerPhoto() { document.getElementById('photo-input').click(); }
+
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    // Compress
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX = 400;
+      let w = img.width, h = img.height;
+      if (w > MAX || h > MAX) {
+        if (w > h) { h = h * MAX / w; w = MAX; }
+        else { w = w * MAX / h; h = MAX; }
+      }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      currentPhoto = canvas.toDataURL('image/jpeg', 0.75);
+      const area = document.getElementById('photo-area');
+      area.innerHTML = `<img src="${currentPhoto}"><div class="photo-upload-overlay">更换图片</div>`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════
+//  ITEM DETAIL
+// ══════════════════════════════════════
+let currentDetailId = null;
+
+function showItemDetail(id) {
+  const d = getData();
+  const item = d.items.find(i => i.id === id);
+  if (!item) return;
+  currentDetailId = id;
+  const cat = d.categories.find(c => c.id === item.catId);
+  const loc = d.locations.find(l => l.id === item.locId);
+  const threshold = item.threshold ?? d.settings?.lowThreshold ?? 3;
+  const pct = Math.min(100, (item.qty / (threshold * 3)) * 100);
+  const fillClass = item.qty === 0 ? 'danger' : item.qty <= threshold ? 'warn' : '';
+  const recs = d.records.filter(r => r.itemId === id).sort((a,b) => b.ts - a.ts).slice(0, 5);
+
+  document.getElementById('detail-title').textContent = item.name;
+  document.getElementById('detail-body').innerHTML = `
+    ${item.photo ? `<img src="${item.photo}" style="width:100%;border-radius:var(--radius);aspect-ratio:16/9;object-fit:cover;margin-bottom:4px">` : ''}
+    <div class="detail-grid">
+      <div class="detail-item"><div class="detail-key">当前数量</div><div class="detail-val">${item.qty} ${item.unit||''}</div></div>
+      <div class="detail-item"><div class="detail-key">分类</div><div class="detail-val">${cat ? cat.icon+' '+cat.name : '—'}</div></div>
+      <div class="detail-item"><div class="detail-key">位置</div><div class="detail-val">${loc ? loc.icon+' '+loc.name : '—'}</div></div>
+      <div class="detail-item"><div class="detail-key">预警阈值</div><div class="detail-val">${threshold} ${item.unit||''}</div></div>
+      ${item.price ? `<div class="detail-item"><div class="detail-key">参考价格</div><div class="detail-val">¥ ${item.price}</div></div>` : ''}
+      ${item.expire ? `<div class="detail-item"><div class="detail-key">过期日期</div><div class="detail-val">${item.expire}</div></div>` : ''}
+    </div>
+    <div style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:6px">
+        <span>库存状态</span><span>${item.qty} / ${threshold * 3}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill ${fillClass}" style="width:${pct}%"></div></div>
+    </div>
+    ${item.note ? `<div style="background:var(--paper-warm);border-radius:8px;padding:10px 12px;font-size:.85rem;color:var(--muted);margin-top:4px">📝 ${item.note}</div>` : ''}
+    ${recs.length ? `
+      <div style="margin-top:4px">
+        <div style="font-weight:600;font-size:.85rem;margin-bottom:8px">最近操作</div>
+        ${recs.map(r => `
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:.82rem">
+            <span class="badge ${r.type}">${r.type==='in'?'入库':r.type==='out'?'出库':'消耗'}</span>
+            <span>× ${r.qty}</span>
+            ${r.note ? `<span style="color:var(--muted)">${r.note}</span>` : ''}
+            <span style="margin-left:auto;color:var(--muted)">${formatRelTime(r.ts)}</span>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+  `;
+  openModal('modal-detail');
+}
+
+function openRecordFor(itemId) {
+  closeModal('modal-detail');
+  openAddRecord(itemId);
+}
+
+// ══════════════════════════════════════
+//  LOCATIONS
+// ══════════════════════════════════════
+let selectedLocId = null;
+
+function renderLocations() {
+  const d = getData();
+  const grid = document.getElementById('location-grid');
+  grid.innerHTML = d.locations.map(l => {
+    const count = d.items.filter(i => i.locId === l.id).length;
+    return `
+      <div class="location-chip ${selectedLocId === l.id ? 'active' : ''}" onclick="selectLocation('${l.id}')">
+        <div class="lc-icon">${l.icon||'📍'}</div>
+        <div class="lc-name">${l.name}</div>
+        <div class="lc-count">${count} 件</div>
+      </div>
+    `;
+  }).join('') + `
+    <div class="location-chip" onclick="openAddLocation()" style="border-style:dashed;color:var(--muted)">
+      <div class="lc-icon">＋</div>
+      <div class="lc-name">添加位置</div>
+    </div>
+  `;
+  renderLocationItems();
+}
+
+function selectLocation(id) {
+  selectedLocId = selectedLocId === id ? null : id;
+  renderLocations();
+}
+
+function renderLocationItems() {
+  const d = getData();
+  const el = document.getElementById('location-items');
+  if (!selectedLocId) { el.innerHTML = ''; return; }
+  const loc = d.locations.find(l => l.id === selectedLocId);
+  const items = d.items.filter(i => i.locId === selectedLocId);
+  el.innerHTML = `
+    <div style="font-weight:600;margin-bottom:12px">${loc?.icon||'📍'} ${loc?.name} (${items.length} 件)</div>
+    <div class="item-grid">
+      ${items.length === 0 ? '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📦</div><div class="empty-title">此位置暂无物品</div></div>' :
+        items.map(i => {
+          const threshold = i.threshold ?? d.settings?.lowThreshold ?? 3;
+          const isLow = i.qty <= threshold;
+          return `
+            <div class="item-card" onclick="showItemDetail('${i.id}')">
+              ${i.qty === 0 ? '<div class="item-warn">已用完</div>' : isLow ? '<div class="item-warn">低库存</div>' : ''}
+              <div class="item-thumb">${i.photo ? `<img src="${i.photo}">` : '📦'}</div>
+              <div class="item-info">
+                <div class="item-name">${i.name}</div>
+                <div class="item-meta"><div class="item-qty ${isLow?'low':''}">× <strong>${i.qty}</strong>${i.unit||''}</div></div>
+              </div>
+            </div>
+          `;
+        }).join('')
+      }
+    </div>
+  `;
+}
+
+function openAddLocation() {
+  document.getElementById('loc-name-input').value = '';
+  document.getElementById('loc-icon-input').value = '';
+  // Setup icon picker
+  const icons = ['🏠','🛋️','🍳','🛁','🛏️','📚','🚗','🌿','📦','🧊','🪴','🔧'];
+  document.getElementById('loc-icon-picker').innerHTML = icons.map(ic =>
+    `<span style="cursor:pointer;font-size:1.4rem;padding:4px;border-radius:6px;transition:background .15s" 
+      onclick="pickIcon(this,'loc-icon-input')" onmouseover="this.style.background='var(--paper-warm)'" onmouseout="this.style.background=''">
+      ${ic}
+    </span>`
+  ).join('');
+  openModal('modal-location');
+}
+
+function saveLocation() {
+  const name = document.getElementById('loc-name-input').value.trim();
+  const icon = document.getElementById('loc-icon-input').value.trim() || '📍';
+  if (!name) { toast('请填写位置名称', 'error'); return; }
+  const d = getData();
+  d.locations.push({ id: uid(), name, icon });
+  saveData(d);
+  closeModal('modal-location');
+  renderLocations();
+  toast('位置已添加', 'success');
+}
+
+// ══════════════════════════════════════
+//  RECORDS
+// ══════════════════════════════════════
+let currentRecordType = 'in';
+let recordForItemId = null;
+
+function renderRecords() {
+  const d = getData();
+  const typeFilter = document.getElementById('rec-filter-type')?.value || '';
+  const itemFilter = document.getElementById('rec-filter-item')?.value || '';
+
+  let recs = [...d.records].sort((a,b) => b.ts - a.ts);
+  if (typeFilter) recs = recs.filter(r => r.type === typeFilter);
+  if (itemFilter) recs = recs.filter(r => r.itemId === itemFilter);
+
+  const tbody = document.getElementById('records-tbody');
+  if (recs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted)">暂无记录</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = recs.map(r => {
+    const item = d.items.find(i => i.id === r.itemId);
+    return `
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="width:30px;height:30px;border-radius:6px;background:var(--paper-warm);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
+              ${item?.photo ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover">` : '📦'}
+            </div>
+            <span>${item?.name || '未知物品'}</span>
+          </div>
+        </td>
+        <td><span class="badge ${r.type}">${r.type==='in'?'入库':r.type==='out'?'出库':'消耗'}</span></td>
+        <td>${r.qty} ${item?.unit||''}</td>
+        <td style="color:var(--muted);font-size:.82rem">${r.note||'—'}</td>
+        <td style="color:var(--muted);font-size:.82rem;white-space:nowrap">${formatDate(r.ts)}</td>
+        <td><button onclick="deleteRecord('${r.id}')" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:.8rem;padding:4px 8px;border-radius:4px" title="删除">✕</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function populateRecordFilters() {
+  const d = getData();
+  const sel = document.getElementById('rec-filter-item');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">全部物品</option>' + d.items.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+  sel.value = prev;
+}
+
+function openAddRecord(preItemId=null) {
+  recordForItemId = preItemId;
+  currentRecordType = 'in';
+  document.querySelectorAll('.type-btn').forEach(b => {
+    b.classList.remove('active','in','out','consume');
+    if (b.dataset.type === 'in') b.classList.add('active','in');
+  });
+  const d = getData();
+  const sel = document.getElementById('rec-item-select');
+  sel.innerHTML = d.items.map(i => `<option value="${i.id}" ${i.id===preItemId?'selected':''}>${i.name}</option>`).join('');
+  document.getElementById('rec-qty-input').value = 1;
+  document.getElementById('rec-note-input').value = '';
+  openModal('modal-record');
+}
+
+function selectRecordType(type) {
+  currentRecordType = type;
+  document.querySelectorAll('.type-btn').forEach(b => {
+    b.classList.remove('active','in','out','consume');
+    if (b.dataset.type === type) b.classList.add('active', type);
+  });
+}
+
+function adjRecQty(n) {
+  const el = document.getElementById('rec-qty-input');
+  el.value = Math.max(1, (parseInt(el.value)||0) + n);
+}
+
+function saveRecord() {
+  const itemId = document.getElementById('rec-item-select').value;
+  const qty = parseInt(document.getElementById('rec-qty-input').value) || 0;
+  const note = document.getElementById('rec-note-input').value.trim();
+  if (!itemId) { toast('请选择物品', 'error'); return; }
+  if (qty <= 0) { toast('数量需大于0', 'error'); return; }
+  const d = getData();
+  const item = d.items.find(i => i.id === itemId);
+  if (!item) return;
+  // Update qty
+  if (currentRecordType === 'in') item.qty += qty;
+  else if (currentRecordType === 'out' || currentRecordType === 'consume') {
+    if (item.qty < qty) { toast('库存不足', 'error'); return; }
+    item.qty -= qty;
+  }
+  item.updatedAt = Date.now();
+  d.records.push({ id: uid(), itemId, type: currentRecordType, qty, note, ts: Date.now() });
+  saveData(d);
+  closeModal('modal-record');
+  renderPage(currentPage);
+  toast('记录已保存', 'success');
+}
+
+function deleteRecord(id) {
+  if (!confirm('确定删除此记录？')) return;
+  const d = getData();
+  d.records = d.records.filter(r => r.id !== id);
+  saveData(d);
+  renderRecords();
+  toast('记录已删除', 'info');
+}
+
+// ══════════════════════════════════════
+//  ALERTS
+// ══════════════════════════════════════
+function renderAlerts() {
+  const d = getData();
+  const threshold = d.settings?.lowThreshold ?? 3;
+  const list = document.getElementById('alert-list');
+
+  const alerts = d.items.filter(i => {
+    const t = i.threshold ?? threshold;
+    return i.qty <= t;
+  }).sort((a,b) => a.qty - b.qty);
+
+  const expireSoon = d.items.filter(i => {
+    if (!i.expire) return false;
+    const diff = (new Date(i.expire) - Date.now()) / 86400000;
+    return diff >= 0 && diff <= 7;
+  });
+
+  if (alerts.length === 0 && expireSoon.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">✅</div>
+      <div class="empty-title">一切正常</div>
+      <div class="empty-desc">所有物品库存充足，暂无预警</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  if (alerts.length > 0) {
+    list.innerHTML += `<div style="font-weight:600;margin-bottom:8px;font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">📉 库存不足</div>`;
+    list.innerHTML += alerts.map(i => {
+      const t = i.threshold ?? threshold;
+      return `
+        <div class="alert-item">
+          <div class="alert-thumb">${i.photo ? `<img src="${i.photo}">` : '📦'}</div>
+          <div class="alert-info">
+            <div class="alert-name">${i.name}</div>
+            <div class="alert-desc">${i.qty === 0 ? '⚠️ 已完全用完' : `当前 ${i.qty}${i.unit||''} · 预警值 ${t}${i.unit||''}`}</div>
+          </div>
+          <button class="alert-action" onclick="openRecordFor('${i.id}')">补货</button>
+        </div>
+      `;
+    }).join('');
+  }
+  if (expireSoon.length > 0) {
+    list.innerHTML += `<div style="font-weight:600;margin:16px 0 8px;font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">📅 即将过期</div>`;
+    list.innerHTML += expireSoon.map(i => {
+      const diff = Math.ceil((new Date(i.expire) - Date.now()) / 86400000);
+      return `
+        <div class="alert-item" style="border-left-color:var(--gold)">
+          <div class="alert-thumb">${i.photo ? `<img src="${i.photo}">` : '📦'}</div>
+          <div class="alert-info">
+            <div class="alert-name">${i.name}</div>
+            <div class="alert-desc">⏰ ${diff === 0 ? '今天过期' : `${diff} 天后过期`} · 剩余 ${i.qty}${i.unit||''}</div>
+          </div>
+          <button class="alert-action" style="background:var(--gold)" onclick="showItemDetail('${i.id}')">查看</button>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+// ══════════════════════════════════════
+//  CATEGORIES
+// ══════════════════════════════════════
+function renderCategories() {
+  const d = getData();
+  document.getElementById('cat-grid').innerHTML = d.categories.map(c => {
+    const count = d.items.filter(i => i.catId === c.id).length;
+    return `
+      <div style="background:white;border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center;position:relative">
+        <div style="font-size:2rem;margin-bottom:8px">${c.icon||'🏷️'}</div>
+        <div style="font-weight:600;font-size:.9rem">${c.name}</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:4px">${count} 件物品</div>
+        ${count === 0 ? `<button onclick="deleteCategory('${c.id}')" 
+          style="position:absolute;top:8px;right:8px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem">✕</button>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function openAddCategory() {
+  document.getElementById('cat-name-input').value = '';
+  document.getElementById('cat-icon-input').value = '';
+  const icons = ['🍎','🧴','💊','🔌','🧹','📝','🪑','🎮','👕','🌾','🧃','🧺'];
+  document.getElementById('cat-icon-picker').innerHTML = icons.map(ic =>
+    `<span style="cursor:pointer;font-size:1.4rem;padding:4px;border-radius:6px;transition:background .15s"
+      onclick="pickIcon(this,'cat-icon-input')" onmouseover="this.style.background='var(--paper-warm)'" onmouseout="this.style.background=''">
+      ${ic}
+    </span>`
+  ).join('');
+  openModal('modal-category');
+}
+
+function saveCategory() {
+  const name = document.getElementById('cat-name-input').value.trim();
+  const icon = document.getElementById('cat-icon-input').value.trim() || '🏷️';
+  if (!name) { toast('请填写分类名称', 'error'); return; }
+  const d = getData();
+  d.categories.push({ id: uid(), name, icon });
+  saveData(d);
+  closeModal('modal-category');
+  renderCategories();
+  toast('分类已添加', 'success');
+}
+
+function deleteCategory(id) {
+  if (!confirm('确定删除此分类？')) return;
+  const d = getData();
+  d.categories = d.categories.filter(c => c.id !== id);
+  saveData(d);
+  renderCategories();
+  toast('分类已删除', 'info');
+}
+
+function pickIcon(el, targetId) {
+  document.getElementById(targetId).value = el.textContent.trim();
+}
+
+// ══════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════
+function saveSettings() {
+  const familyName = document.getElementById('set-family-name').value.trim();
+  const threshold = parseInt(document.getElementById('set-low-threshold').value) || 3;
+  if (!familyName) { toast('家庭名称不能为空', 'error'); return; }
+  const users = getUsers();
+  users[currentUser.uid].familyName = familyName;
+  saveUsers(users);
+  currentUser.familyName = familyName;
+  document.getElementById('header-family-name').textContent = familyName;
+  document.getElementById('header-avatar').textContent = familyName[0] || 'U';
+  document.getElementById('dd-username').textContent = `${currentUser.username} · ${familyName}`;
+  const d = getData();
+  d.settings = { ...d.settings, lowThreshold: threshold };
+  saveData(d);
+  toast('设置已保存', 'success');
+}
+
+function changePwd() {
+  const oldP = document.getElementById('set-old-pwd').value;
+  const newP = document.getElementById('set-new-pwd').value;
+  if (!oldP || !newP) { toast('请填写密码', 'error'); return; }
+  if (newP.length < 6) { toast('新密码至少6位', 'error'); return; }
+  const users = getUsers();
+  if (users[currentUser.uid].password !== oldP) { toast('当前密码错误', 'error'); return; }
+  users[currentUser.uid].password = newP;
+  saveUsers(users);
+  document.getElementById('set-old-pwd').value = '';
+  document.getElementById('set-new-pwd').value = '';
+  toast('密码已更新', 'success');
+}
+
+function clearData() {
+  if (!confirm('确定清空所有物品和记录？此操作不可恢复！')) return;
+  LS.set(KEY_DATA(currentUser.uid), defaultData());
+  navTo('dashboard');
+  toast('数据已清空', 'info');
+}
+
+// ══════════════════════════════════════
+//  ADMIN
+// ══════════════════════════════════════
+function renderAdmin() {
+  if (currentUser.role !== 'admin') return;
+  const users = getUsers();
+  const all = Object.values(users);
+  
+  let totalItems = 0, totalRecords = 0, totalAlerts = 0;
+  all.forEach(u => {
+    const d = LS.get(KEY_DATA(u.uid));
+    if (d) {
+      const t = d.settings?.lowThreshold ?? 3;
+      totalItems += (d.items||[]).length;
+      totalRecords += (d.records||[]).length;
+      totalAlerts += (d.items||[]).filter(i => i.qty <= (i.threshold ?? t)).length;
+    }
+  });
+
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="stat-card blue"><div class="stat-icon">👨‍👩‍👧‍👦</div><div class="stat-value">${all.length}</div><div class="stat-label">注册家庭</div></div>
+    <div class="stat-card green"><div class="stat-icon">📦</div><div class="stat-value">${totalItems}</div><div class="stat-label">物品总数</div></div>
+    <div class="stat-card gold"><div class="stat-icon">📋</div><div class="stat-value">${totalRecords}</div><div class="stat-label">操作记录</div></div>
+    <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-value">${totalAlerts}</div><div class="stat-label">全局预警</div></div>
+  `;
+
+  document.getElementById('admin-families').innerHTML = all.map(u => {
+    const d = LS.get(KEY_DATA(u.uid)) || { items: [], records: [], locations: [] };
+    const t = d.settings?.lowThreshold ?? 3;
+    const alerts = (d.items||[]).filter(i => i.qty <= (i.threshold ?? t)).length;
+    return `
+      <div class="admin-family-card">
+        <div class="admin-family-header">
+          <div class="admin-family-avatar">${u.familyName[0]||'?'}</div>
+          <div>
+            <div class="admin-family-name">${u.familyName}</div>
+            <div class="admin-family-meta">@${u.username} · ${u.role === 'admin' ? '管理员' : '普通用户'}</div>
+          </div>
+        </div>
+        <div class="admin-family-stats">
+          <div class="admin-stat"><div class="admin-stat-val">${(d.items||[]).length}</div><div class="admin-stat-key">物品</div></div>
+          <div class="admin-stat"><div class="admin-stat-val">${(d.records||[]).length}</div><div class="admin-stat-key">记录</div></div>
+          <div class="admin-stat" style="${alerts>0?'background:var(--accent-pale)':''}">
+            <div class="admin-stat-val" style="${alerts>0?'color:var(--accent)':''}">${alerts}</div>
+            <div class="admin-stat-key">预警</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;font-size:.75rem;color:var(--muted)">
+          注册于 ${formatDate(u.createdAt || Date.now())}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ══════════════════════════════════════
+//  MODAL HELPERS
+// ══════════════════════════════════════
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) closeModal(o.id); });
+});
+
+// ══════════════════════════════════════
+//  SIDEBAR
+// ══════════════════════════════════════
+function toggleSidebar() {
+  const s = document.getElementById('sidebar');
+  const ov = document.getElementById('sidebar-overlay');
+  s.classList.toggle('open');
+  ov.classList.toggle('visible');
+  document.body.classList.toggle('no-scroll', s.classList.contains('open'));
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('visible');
+  document.body.classList.remove('no-scroll');
+}
+
+// ══════════════════════════════════════
+//  USER MENU
+// ══════════════════════════════════════
+function toggleUserMenu() {
+  const dd = document.getElementById('user-dropdown');
+  dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+}
+document.addEventListener('click', e => {
+  const av = document.getElementById('header-avatar');
+  if (av && !av.contains(e.target)) {
+    document.getElementById('user-dropdown').style.display = 'none';
+  }
+});
+
+// ══════════════════════════════════════
+//  AUTH TABS
+// ══════════════════════════════════════
+document.querySelectorAll('.auth-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('form-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// Enter key in auth
+['login-username','login-password'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+});
+
+// ══════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════
+function toast(msg, type='success') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icons[type]||''}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ══════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════
+function formatDate(ts) {
+  return new Date(ts).toLocaleDateString('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit' });
+}
+function formatRelTime(ts) {
+  const diff = Date.now() - ts;
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return `${Math.floor(diff/60000)}分钟前`;
+  if (diff < 86400000) return `${Math.floor(diff/3600000)}小时前`;
+  if (diff < 604800000) return `${Math.floor(diff/86400000)}天前`;
+  return formatDate(ts);
+}
+
+// ══════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════
+initAdmin();
+const session = getSession();
+if (session) {
+  const users = getUsers();
+  if (users[session]) {
+    currentUser = users[session];
+    enterApp();
+  }
+}
+
+// Add demo data for admin if empty
+setTimeout(() => {
+  if (currentUser?.uid === 'admin') {
+    const d = getData();
+    if (d.items.length === 0) {
+      d.items = [
+        { id: uid(), name: '东北大米', qty: 2, unit: '袋', catId: d.categories[0]?.id, locId: d.locations[0]?.id, threshold: 3, photo: null, createdAt: Date.now(), updatedAt: Date.now() },
+        { id: uid(), name: '食用油', qty: 1, unit: '桶', catId: d.categories[0]?.id, locId: d.locations[0]?.id, threshold: 2, photo: null, createdAt: Date.now(), updatedAt: Date.now() },
+        { id: uid(), name: '洗手液', qty: 5, unit: '瓶', catId: d.categories[1]?.id, locId: d.locations[1]?.id, threshold: 2, photo: null, createdAt: Date.now(), updatedAt: Date.now() },
+        { id: uid(), name: '感冒药', qty: 0, unit: '盒', catId: d.categories[2]?.id, locId: d.locations[3]?.id, threshold: 1, expire: new Date(Date.now()+3*86400000).toISOString().slice(0,10), photo: null, createdAt: Date.now(), updatedAt: Date.now() },
+        { id: uid(), name: '卫生纸', qty: 8, unit: '卷', catId: d.categories[1]?.id, locId: d.locations[3]?.id, threshold: 4, photo: null, createdAt: Date.now(), updatedAt: Date.now() },
+        { id: uid(), name: '牛奶', qty: 3, unit: '盒', catId: d.categories[0]?.id, locId: d.locations[0]?.id, threshold: 5, expire: new Date(Date.now()+5*86400000).toISOString().slice(0,10), photo: null, createdAt: Date.now(), updatedAt: Date.now() },
+      ];
+      const now = Date.now();
+      d.records = d.items.map(i => ({ id: uid(), itemId: i.id, type: 'in', qty: i.qty, note: '初始入库', ts: now - Math.random()*86400000*7 }));
+      saveData(d);
+      if (currentPage === 'dashboard') renderDashboard();
+    }
+  }
+}, 100);
+</script>
+</body>
+</html>
